@@ -1,0 +1,178 @@
+// 백엔드 「비상 대리 인계 API 명세서 v0.4」를 그대로 옮긴 호출 함수입니다. 경로는 /api/v1 뒤 부분입니다.
+// ponytail: 백엔드 Swagger가 열리면 `npm run api`(Orval) 생성 코드로 바꿔도 됩니다.
+import { api } from './client';
+
+export type Category = 'PET' | 'HOME' | 'BILL' | 'OTHER';
+export type Purpose = 'SIGNUP' | 'DELEGATE_AUTH' | 'DELEGATION_CONFIRM';
+export type Relationship = 'FAMILY' | 'FRIEND' | 'NEIGHBOR' | 'ACQUAINTANCE' | 'OTHER';
+export type DelegationStatus = 'PENDING' | 'PENDING_VERIFICATION' | 'ACTIVE' | 'REJECTED' | 'REVOKED';
+export type RequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'IN_PROGRESS' | 'COMPLETED' | 'EXPIRED' | 'REVOKED';
+
+export type Member = { userId: string; name: string; phoneMasked: string; accountType: 'GENERAL' | 'DELEGATE_ONLY' };
+export type Session = { accessToken: string; expiresAt: string; member: Member };
+export type Home = {
+  lifeInfoReady: boolean;
+  delegateConnected: boolean;
+  emergencyReady: boolean;
+  activeHandoverIds: string[];
+  unreadCount: number;
+};
+export type LifeEntry = { entryId: string; category: Category; label: string; value: string };
+export type Delegation = {
+  delegationId: string;
+  ownerName: string;
+  delegateName: string;
+  direction: 'RECEIVED' | 'SENT';
+  status: DelegationStatus;
+  relationship?: Relationship;
+  requestedAt: string;
+  respondedAt?: string;
+  allowedTaskTitles?: string[]; // DEL-05에만 있음
+};
+export type Task = {
+  taskId: string;
+  category: Category;
+  title: string;
+  assigneeName: string;
+  assigneePhone: string;
+  sharedEntryIds: string[];
+  allowDelegate: boolean;
+  shareEndDate: string | null;
+};
+export type TaskInput = Omit<Task, 'taskId'>;
+export type AllowedTasks = {
+  ownerName: string;
+  delegationId: string;
+  settingsVersion: number;
+  items: { taskId: string; title: string; assigneeName: string; shareEndDate: string }[];
+};
+export type WorkRecord = { type: 'NOTE' | 'COMPLETE'; note?: string; createdAt: string };
+export type HandoverRequest = {
+  requestId: string;
+  title: string;
+  assigneeName: string;
+  status: RequestStatus;
+  deliveryStatus: 'QUEUED' | 'SENT' | 'FAILED';
+  expiresAt: string;
+  records?: WorkRecord[];
+};
+export type Handover = {
+  handoverId: string;
+  ownerName: string;
+  status: 'ACTIVE' | 'ENDED';
+  startedAt: string;
+  myRole?: 'OWNER' | 'DELEGATE'; // HAND-03에만 있음
+  requests: HandoverRequest[];
+};
+export type AppNotification = {
+  notificationId: string;
+  type: 'DELEGATION_INVITED' | 'DELEGATION_ACCEPTED' | 'DELEGATION_REJECTED' | 'TASK_REJECTED' | 'EXPIRING_SOON' | 'DELIVERY_FAILED';
+  title: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+  handoverId?: string;
+  delegationId?: string;
+  taskId?: string;
+};
+export type GuestRequest = { requestId: string; ownerName: string; title: string; status: RequestStatus; expiresAt: string };
+export type GuestWork = {
+  requestId: string;
+  title: string;
+  status: RequestStatus;
+  expiresAt: string;
+  sharedInfo: { label: string; value: string }[];
+  records: WorkRecord[];
+};
+type Items<T> = { items: T[] };
+
+const get = <T>(url: string) => api.get<T>(url).then((r) => r.data);
+const post = <T = void>(url: string, body?: unknown) => api.post<T>(url, body).then((r) => r.data);
+const put = <T = void>(url: string, body?: unknown) => api.put<T>(url, body).then((r) => r.data);
+const del = (url: string) => api.delete<void>(url).then(() => undefined);
+
+// HAND-02 · HAND-05 · LINK-04: 같은 요청을 다시 보낼 때(통신 실패 후 재시도)는 같은 Idempotency-Key를 씁니다.
+const pendingKeys = new Map<string, string>();
+async function postOnce<T>(url: string, body?: unknown, headers?: Record<string, string>) {
+  const signature = url + JSON.stringify(body ?? null);
+  const key = pendingKeys.get(signature) ?? crypto.randomUUID();
+  pendingKeys.set(signature, key);
+  const { data } = await api.post<T>(url, body, { headers: { ...headers, 'Idempotency-Key': key } });
+  pendingKeys.delete(signature);
+  return data;
+}
+
+export const auth = {
+  sendCode: (body: { phone: string; purpose: Purpose; delegationId?: string }) =>
+    post<{ challengeId: string; expiresAt: string }>('/auth/challenges', body),
+  verifyCode: (body: { challengeId: string; code: string }) =>
+    post<{ proofToken: string; expiresAt: string }>('/auth/verifications', body),
+  signup: (body: { name: string; proofToken: string; password: string; termsAccepted: true; privacyAccepted: true }) =>
+    post<Member>('/auth/signup', body),
+  login: (body: { phone: string; password: string }) => post<Session>('/auth/login', body),
+  delegateSession: (body: { name: string; proofToken: string; termsAccepted: true; privacyAccepted: true }) =>
+    post<Session>('/auth/delegate-sessions', body),
+  logout: () => del('/auth/session'),
+  me: () => get<Member>('/me'),
+  home: () => get<Home>('/me/home'),
+  kakaoStart: () => post<{ authorizationUrl: string }>('/auth/kakao/start'),
+  // 200이면 Session, 202(최초 가입)이면 signupToken
+  kakaoExchange: (body: { code: string; state: string }) =>
+    post<Session | { signupToken: string; expiresAt: string }>('/auth/kakao/exchange', body),
+  kakaoSignup: (body: { signupToken: string; name: string; proofToken: string; termsAccepted: true; privacyAccepted: true }) =>
+    post<Session>('/auth/kakao/signup', body),
+};
+
+export const lifeEntries = {
+  list: () => get<Items<LifeEntry>>('/me/life-entries'),
+  add: (body: Omit<LifeEntry, 'entryId'>) => post<LifeEntry>('/me/life-entries', body),
+  edit: ({ entryId, ...body }: LifeEntry) => put<LifeEntry>(`/me/life-entries/${entryId}`, body),
+  remove: (entryId: string) => del(`/me/life-entries/${entryId}`),
+};
+
+export const delegations = {
+  invite: (body: { name: string; phone: string; relationship?: Relationship }) => post<Delegation>('/delegations', body),
+  list: () => get<Items<Delegation>>('/delegations'),
+  get: (id: string) => get<Delegation>(`/delegations/${id}`),
+  decide: (id: string, decision: 'ACCEPT' | 'REJECT') => post<Delegation>(`/delegations/${id}/decision`, { decision }),
+  revoke: (id: string) => del(`/delegations/${id}`),
+  verify: (id: string, proofToken: string) => post<Delegation>(`/delegations/${id}/verify`, { proofToken }),
+};
+
+export const tasks = {
+  list: () => get<Items<Task>>('/me/tasks'),
+  create: (body: TaskInput) => post<Task>('/me/tasks', body),
+  update: ({ taskId, ...body }: Task) => put<Task>(`/me/tasks/${taskId}`, body),
+  remove: (taskId: string) => del(`/me/tasks/${taskId}`),
+};
+
+export const handovers = {
+  allowedTasks: (delegationId: string) => get<AllowedTasks>(`/delegations/${delegationId}/tasks`),
+  start: (delegationId: string, body: { settingsVersion: number; taskIds: string[] }) =>
+    postOnce<Handover>(`/delegations/${delegationId}/handovers`, body),
+  list: () => get<Items<Omit<Handover, 'requests'>>>('/handovers'),
+  get: (id: string) => get<Handover>(`/handovers/${id}`),
+  end: (id: string) => postOnce<{ handoverId: string; status: 'ENDED'; endedAt: string }>(`/handovers/${id}/end`),
+};
+
+export const notifications = {
+  list: () => get<Items<AppNotification>>('/me/notifications'),
+  markRead: (id: string) => put(`/me/notifications/${id}/read`),
+};
+
+// 문자 링크: 회원 JWT가 아니라 주소의 #token을 메모리에만 들고 씁니다 (명세 공통 규칙).
+let guestToken = '';
+export const setGuestToken = (token: string) => (guestToken = token);
+export const hasGuestToken = () => !!guestToken;
+const guestAuth = () => ({ Authorization: `Bearer ${guestToken}` });
+
+export const guest = {
+  request: () => api.get<GuestRequest>('/guest/request', { headers: guestAuth() }).then((r) => r.data),
+  decide: (decision: 'ACCEPT' | 'REJECT') =>
+    api
+      .post<{ requestId: string; status: RequestStatus }>('/guest/request/decision', { decision }, { headers: guestAuth() })
+      .then((r) => r.data),
+  work: () => api.get<GuestWork>('/guest/request/work', { headers: guestAuth() }).then((r) => r.data),
+  record: (body: { type: 'NOTE'; note: string } | { type: 'COMPLETE'; note?: string }) =>
+    postOnce<GuestWork>('/guest/request/records', body, guestAuth()),
+};

@@ -1,13 +1,22 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
+import { errorMessage } from './api/client';
 import { router } from './router';
 
 import './index.css';
 
-const queryClient = new QueryClient({
+const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    // 저장·요청이 끝나면(실패 포함: 설정 변경 409 등) 화면 데이터를 모두 새로 받아 옵니다.
+    onSettled: () => queryClient.invalidateQueries(),
+    // ponytail: 오류 안내 디자인이 없어 서버 message를 alert로 보여줍니다. 화면에서 직접 처리하면 meta.silent.
+    onError: (error, _vars, _ctx, mutation) => {
+      if (!mutation.meta?.silent) alert(errorMessage(error));
+    },
+  }),
   defaultOptions: {
     queries: {
       retry: 1, // 실패하면 1번만 재시도

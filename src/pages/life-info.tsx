@@ -1,5 +1,8 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState, type ChangeEvent, type InputHTMLAttributes } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { lifeEntries, type Category } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
@@ -14,34 +17,74 @@ const CAMERA = '/icons/camera.png';
 // 디자인의 "가스 차단 위치 입력를 입력해주세요" 같은 오타는 고쳐서 넣었습니다.
 type FormType = 'home' | 'contract';
 type Form = {
+  category: Category;
   title: string;
   fields: { label: string; placeholder: string; icon?: string }[];
   detailTitle: string;
-  details: string[];
+  details: { label: string; placeholder: string }[];
 };
 
 const FORMS: Record<FormType, Form> = {
   home: {
+    category: 'HOME',
     title: '주거 관리 정보',
     fields: [
       { label: '공동현관 비밀번호', placeholder: '입력' },
       { label: '도어락 안내', placeholder: '예) 비밀번호, 지문, 카드' },
     ],
     detailTitle: '설비 점검 및 차단 위치',
-    details: ['전기 차단기 위치를 입력해주세요', '가스 차단 위치를 입력해주세요', '추가 안내사항을 입력해주세요'],
+    details: [
+      { label: '전기 차단기 위치', placeholder: '전기 차단기 위치를 입력해주세요' },
+      { label: '가스 차단 위치', placeholder: '가스 차단 위치를 입력해주세요' },
+      { label: '추가 안내사항', placeholder: '추가 안내사항을 입력해주세요' },
+    ],
   },
   contract: {
+    category: 'BILL',
     title: '계약·납부 일정',
     fields: [
       { label: '월세 납부일', placeholder: '입력', icon: CALENDAR },
       { label: '관리비 납부일', placeholder: '입력', icon: CALENDAR },
     ],
     detailTitle: '계약 정보',
-    details: ['계약 만료일', '집주인 연락처', '추가 안내사항 입력'],
+    details: [
+      { label: '계약 만료일', placeholder: '계약 만료일' },
+      { label: '집주인 연락처', placeholder: '집주인 연락처' },
+      { label: '추가 안내사항', placeholder: '추가 안내사항 입력' },
+    ],
   },
 };
 
 const isFormType = (type: string | null): type is FormType => !!type && type in FORMS;
+
+// 입력칸 하나 = 생활 정보 한 항목(label). LIFE-01로 채우고, 바뀐 칸만 LIFE-02 등록 / LIFE-03 수정 / LIFE-04 삭제합니다.
+function useLifeForm(category: Category) {
+  const navigate = useNavigate();
+  const entries = useQuery({ queryKey: ['life-entries'], queryFn: lifeEntries.list }).data?.items;
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const saved = (label: string) => entries?.find((e) => e.category === category && e.label === label);
+
+  const bind = (label: string) => ({
+    value: edits[label] ?? saved(label)?.value ?? '',
+    onChange: (e: ChangeEvent<HTMLInputElement>) => setEdits((prev) => ({ ...prev, [label]: e.target.value })),
+  });
+
+  const save = useMutation({
+    mutationFn: () =>
+      Promise.all(
+        Object.entries(edits).map(([label, raw]) => {
+          const old = saved(label);
+          const value = raw.trim();
+          if (old?.value === value) return;
+          if (old) return value ? lifeEntries.edit({ ...old, value }) : lifeEntries.remove(old.entryId);
+          if (value) return lifeEntries.add({ category, label, value });
+        }),
+      ),
+    onSuccess: () => navigate(-1),
+  });
+
+  return { bind, save, ready: !!entries };
+}
 
 export default function LifeInfoScreen() {
   const type = useSearchParams()[0].get('type');
@@ -50,15 +93,14 @@ export default function LifeInfoScreen() {
 
 // 마이페이지 → 주거 관리 정보 / 계약·납부 일정
 function LifeInfoForm({ type }: { type: FormType }) {
-  const navigate = useNavigate();
   const form = FORMS[type];
+  const { bind, save, ready } = useLifeForm(form.category);
 
   return (
     <Screen
       footer={
         <>
-          {/* TODO: 생활 정보 저장 API 연동 */}
-          <Button title="저장" onClick={() => navigate(-1)} />
+          <Button title="저장" disabled={!ready || save.isPending} onClick={() => save.mutate()} />
           <p className="mt-2 font-normal text-[13px] text-slate text-center">정보는 이후에도 수정할 수 있어요.</p>
         </>
       }
@@ -75,7 +117,7 @@ function LifeInfoForm({ type }: { type: FormType }) {
         {form.fields.map((field, index) => (
           <label key={field.label} className={cn('mt-3 gap-1', index > 0 && 'mt-5')}>
             <span className="font-normal text-[16px] leading-[19px] text-[rgba(29,36,46,0.57)]">{field.label}</span>
-            <IconInput placeholder={field.placeholder} icon={field.icon} />
+            <IconInput placeholder={field.placeholder} icon={field.icon} {...bind(field.label)} />
           </label>
         ))}
       </div>
@@ -83,9 +125,15 @@ function LifeInfoForm({ type }: { type: FormType }) {
       <div className="mt-5 px-4 pt-[25px] pb-[31px] border border-deep-green rounded-xl bg-mint">
         <p className="font-bold text-[20px] leading-[24px] text-title">{form.detailTitle}</p>
         <div className="mt-3 gap-6">
-          {form.details.map((placeholder) => (
-            // TODO: 사진 첨부 연동
-            <IconInput key={placeholder} placeholder={placeholder} label={placeholder} icon={CAMERA} />
+          {form.details.map((detail) => (
+            // ponytail: 명세 v0.4는 텍스트만 저장합니다. 사진 첨부는 API가 생기면 연결
+            <IconInput
+              key={detail.label}
+              placeholder={detail.placeholder}
+              aria-label={detail.label}
+              icon={CAMERA}
+              {...bind(detail.label)}
+            />
           ))}
         </div>
       </div>
@@ -93,14 +141,10 @@ function LifeInfoForm({ type }: { type: FormType }) {
   );
 }
 
-function IconInput({ placeholder, label, icon }: { placeholder: string; label?: string; icon?: string }) {
+function IconInput({ icon, ...rest }: InputHTMLAttributes<HTMLInputElement> & { icon?: string }) {
   return (
     <div className="h-10 flex-row items-center pl-[11px] pr-[10px] border border-gray-200 rounded-[10px] bg-white">
-      <input
-        className="flex-1 min-w-0 h-full font-normal text-[12px] text-ink placeholder:text-slate"
-        placeholder={placeholder}
-        aria-label={label}
-      />
+      <input className="flex-1 min-w-0 h-full font-normal text-[12px] text-ink placeholder:text-slate" {...rest} />
       {icon && <img src={icon} alt="" className="size-6" />}
     </div>
   );
@@ -109,15 +153,14 @@ function IconInput({ placeholder, label, icon }: { placeholder: string; label?: 
 // 피그마: 01-1 · 생활정보 등록 (반려동물 정보)
 // 저장 버튼은 디자인에 없어서 다른 등록 화면(01-2, 01-3)과 같은 하단 버튼으로 추가했습니다.
 function PetInfoScreen() {
-  const navigate = useNavigate();
+  const { bind, save, ready } = useLifeForm('PET');
 
   return (
     <Screen
       footer={
         <>
           <p className="mb-2 font-normal text-[12px] text-slate text-center">정보는 이후에도 수정할 수 있어요.</p>
-          {/* TODO: 생활 정보 저장 API 연동 */}
-          <Button title="저장" onClick={() => navigate(-1)} />
+          <Button title="저장" disabled={!ready || save.isPending} onClick={() => save.mutate()} />
         </>
       }
     >
@@ -130,16 +173,26 @@ function PetInfoScreen() {
           <p className={text.sectionTitle}>반려동물 정보</p>
           <img src="/icons/pencil.png" alt="" className="size-6" />
         </div>
-        <PetField label="반려동물 이름" placeholder="예 ) 보리" />
-        <PetField label="종 및 특이사항" placeholder="예 ) 말티즈 • 심장이 약해요" />
+        <PetField label="반려동물 이름" placeholder="예 ) 보리" {...bind('반려동물 이름')} />
+        <PetField label="종 및 특이사항" placeholder="예 ) 말티즈 • 심장이 약해요" {...bind('종 및 특이사항')} />
       </div>
 
       <div className="mt-[15px] px-[10px] pt-[13px] pb-6 rounded-[18px] bg-white">
         <p className={text.sectionTitle}>돌봄 및 관리 정보</p>
         <div className="mt-[14px] gap-3">
-          <TextField label="사료 위치 및 사료 정보" placeholder="보관 장소, 급여량과 횟수" {...smallInput} />
-          <TextField label="반려동물 질병관리" placeholder="병력, 단골 병원, 주의사항" {...smallInput} />
-          <TextField label="복용 약" placeholder="약 이름, 복용 시간과 용량" {...smallInput} />
+          <TextField
+            label="사료 위치 및 사료 정보"
+            placeholder="보관 장소, 급여량과 횟수"
+            {...smallInput}
+            {...bind('사료 위치 및 사료 정보')}
+          />
+          <TextField
+            label="반려동물 질병관리"
+            placeholder="병력, 단골 병원, 주의사항"
+            {...smallInput}
+            {...bind('반려동물 질병관리')}
+          />
+          <TextField label="복용 약" placeholder="약 이름, 복용 시간과 용량" {...smallInput} {...bind('복용 약')} />
         </div>
       </div>
     </Screen>
@@ -153,13 +206,13 @@ const smallInput = {
 };
 
 // 초록 카드 안의 테두리 없는 입력창 (피그마에서도 Input_button이 아닌 별도 모양)
-function PetField({ label, placeholder }: { label: string; placeholder: string }) {
+function PetField({ label, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="mt-4 gap-2">
       <span className="font-medium text-[14px] text-deep-green">{label}</span>
       <input
         className="h-[42px] px-[7px] rounded-[10px] bg-white font-normal text-[12px] text-ink placeholder:text-gray-300"
-        placeholder={placeholder}
+        {...rest}
       />
     </label>
   );

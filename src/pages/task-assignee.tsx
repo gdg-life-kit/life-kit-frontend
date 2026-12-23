@@ -1,33 +1,74 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import type { Category } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
+import { digits } from '@/components/PhoneVerify';
 import { Screen } from '@/components/Screen';
 import { TaskSelector } from '@/components/TaskSelector';
 import { TextField } from '@/components/TextField';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 
+// 피그마 업무 목록 → 명세 category
+const TASK_CATEGORY: Record<string, Category> = {
+  '고양이 돌봄': 'PET',
+  '집 관리': 'HOME',
+  '납부 일정 확인': 'BILL',
+  '기타 업무': 'OTHER',
+};
+
 // 피그마: 01-2 · 업무 및 담당자 등록
+// TASK-02는 이 화면과 공유 설정(02-1)을 한 번에 저장해서, 입력값을 들고 /task-share로 넘어갑니다.
 export default function TaskAssigneeScreen() {
   const navigate = useNavigate();
+  const [title, setTitle] = useState('고양이 돌봄');
+  const [assigneeName, setAssigneeName] = useState('');
+  const [phone, setPhone] = useState('');
+
+  const next = () =>
+    navigate('/task-share', {
+      state: { draft: { category: TASK_CATEGORY[title], title, assigneeName, assigneePhone: digits(phone) } },
+    });
 
   return (
-    // TODO: 담당자 등록 API 연동
-    <Screen footer={<Button title="담당자 등록하기" bold onClick={() => navigate(-1)} />}>
+    <Screen
+      footer={
+        <Button
+          title="담당자 등록하기"
+          bold
+          disabled={!assigneeName.trim() || digits(phone).length !== 11}
+          onClick={next}
+        />
+      }
+    >
       <BackButton />
       <p className={cn(text.pageTitle, 'mt-[29px] mb-[3px]')}>업무 및 담당자 등록</p>
       <p className={text.pageSubtitle}>비상상황에서 대신 처리할 업무와 담당자를 지정해주세요</p>
 
       <div className="mt-[14px]">
-        <TaskSelector />
+        <TaskSelector options={Object.keys(TASK_CATEGORY)} value={title} onChange={setTitle} />
       </div>
       <div className="h-px mx-[5px] mt-4 mb-[17px] bg-beige" />
 
       <p className={text.sectionTitle}>담당자 정보</p>
       <div className="mt-[7px] gap-1">
-        <TextField label="담당자 이름" labelClassName="text-deep-green" placeholder="이름을 입력해주세요." />
-        <TextField label="휴대폰 번호" labelClassName="text-deep-green" placeholder="010-1004-8282" type="tel" />
+        <TextField
+          label="담당자 이름"
+          labelClassName="text-deep-green"
+          placeholder="이름을 입력해주세요."
+          value={assigneeName}
+          onChange={(e) => setAssigneeName(e.target.value)}
+        />
+        <TextField
+          label="휴대폰 번호"
+          labelClassName="text-deep-green"
+          placeholder="010-1004-8282"
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+        />
       </div>
       <div className="h-13 mt-2 items-center justify-center rounded-2xl bg-mint-pale">
         <p className="font-normal text-[12px] text-deep-green">담당자는 비상연락처에 등록되어 있지 않아도 지정할 수 있어요.</p>

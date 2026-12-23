@@ -1,53 +1,38 @@
-import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
+import axios from 'axios';
 
 import { tokenStorage } from '@/lib/token-storage';
 
-const baseURL = import.meta.env.VITE_API_URL;
+// 배포는 Vercel rewrite, 로컬은 Vite 프록시가 /api/v1을 백엔드로 넘깁니다.
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL });
 
-// ponytail: 백엔드가 아직 없어서 refresh 경로와 응답 형태는 가정값입니다. 백엔드 API가 정해지면 맞춰 주세요.
-const REFRESH_PATH = '/auth/refresh';
-type RefreshResponse = { accessToken: string; refreshToken: string };
-
-export const api = axios.create({ baseURL });
-
-// 모든 요청에 저장된 access token을 붙입니다.
+// 회원 JWT를 붙입니다. 문자 링크 요청처럼 Authorization을 직접 넣은 요청은 그대로 둡니다.
 api.interceptors.request.use((config) => {
-  const token = tokenStorage.getAccess();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  const token = tokenStorage.get();
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// 동시에 401이 여러 번 와도 refresh 요청은 한 번만 보내도록 진행 중인 요청을 공유합니다.
-let refreshing: Promise<void> | null = null;
-
-async function refreshTokens() {
-  const refreshToken = tokenStorage.getRefresh();
-  if (!refreshToken) throw new Error('refresh token 없음');
-  // api 인스턴스가 아닌 axios로 보내서 이 요청이 401이어도 interceptor가 다시 돌지 않게 합니다.
-  const { data } = await axios.post<RefreshResponse>(`${baseURL}${REFRESH_PATH}`, { refreshToken });
-  tokenStorage.save(data.accessToken, data.refreshToken);
-}
-
-api.interceptors.response.use(undefined, async (error: AxiosError) => {
-  const original = error.config as (AxiosRequestConfig & { _retried?: boolean }) | undefined;
-  if (error.response?.status !== 401 || !original || original._retried) throw error;
-
-  original._retried = true;
-  try {
-    refreshing ??= refreshTokens().finally(() => {
-      refreshing = null;
-    });
-    await refreshing;
-  } catch {
-    tokenStorage.clear();
-    // ponytail: 로그인 API가 연결되면 '/login'으로 바꿔 주세요.
-    window.location.replace('/');
-    throw error;
-  }
-  // 다시 보낼 때 request interceptor가 새 토큰을 붙입니다.
-  return api(original);
+// 프록시가 안 붙어 있으면(백엔드 주소 미설정) 앱 HTML이 대신 옵니다. 성공으로 넘어가지 않게 막습니다.
+api.interceptors.response.use((res) => {
+  if (typeof res.data === 'string' && res.data.trimStart().startsWith('<')) throw new Error('API 서버에 연결되지 않았어요.');
+  return res;
 });
 
-// Orval이 생성한 함수가 이 함수를 통해 요청을 보냅니다. (orval.config.ts의 mutator)
-export const customInstance = <T>(config: AxiosRequestConfig, options?: AxiosRequestConfig) =>
-  api<T>({ ...config, ...options }).then((res) => res.data);
+// 명세에 refresh API가 없어서 회원 토큰이 만료되면 다시 로그인합니다. 문자 링크(/guest)는 로그인과 무관합니다.
+api.interceptors.response.use(undefined, (error) => {
+  if (axios.isAxiosError(error) && error.response?.status === 401 && tokenStorage.get() && !error.config?.url?.startsWith('/guest')) {
+    tokenStorage.clear();
+    window.location.replace('/login');
+  }
+  throw error;
+});
+
+type ApiError = { code?: string; message?: string };
+
+/** 공통 오류 형식의 code (화면 분기용) */
+export const errorCode = (e: unknown) => (axios.isAxiosError<ApiError>(e) ? e.response?.data?.code : undefined);
+
+/** 공통 오류 형식의 message (사용자 안내용) */
+export const errorMessage = (e: unknown) =>
+  (axios.isAxiosError<ApiError>(e) ? e.response?.data?.message : e instanceof Error && e.message) ||
+  '요청을 처리하지 못했습니다.';

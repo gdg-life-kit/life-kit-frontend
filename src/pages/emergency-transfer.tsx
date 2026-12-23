@@ -1,22 +1,24 @@
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 
+import { delegations, tasks } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 
-// TODO: API 연동 전 임시 데이터
-const proxy = { name: '수진', phone: '010-••••-8282' };
-const requests = [
-  { task: '고양이 돌봄', assignee: '나연' },
-  { task: '집 관리', assignee: '령서' },
-];
+const STATUS = { PENDING: '수락 대기', PENDING_VERIFICATION: '인증 대기', ACTIVE: '연결 완료' } as const;
 
 // 피그마: 02 · 비상 인계 설정
 export default function EmergencyTransferScreen() {
   const navigate = useNavigate();
   const openShareSettings = () => navigate('/share-settings');
+  // DEL-02 내가 보낸 연결 중 살아 있는 것 (본인당 한 개) + TASK-01
+  const proxy = useQuery({ queryKey: ['delegations'], queryFn: delegations.list }).data?.items.find(
+    (d) => d.direction === 'SENT' && d.status in STATUS,
+  );
+  const requests = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items ?? [];
 
   return (
     <Screen
@@ -34,34 +36,39 @@ export default function EmergencyTransferScreen() {
       <div className="h-22 mt-[30px] flex-row items-center justify-between px-[15px] rounded-xl bg-mint-light">
         <div>
           <p className="font-medium text-[12px] text-deep-green">인계 대리인</p>
-          <p className="mt-[6px] font-bold text-[20px] leading-[24px] text-black">{proxy.name}</p>
-          <p className="font-normal text-[12px] text-mute-green">{proxy.phone}</p>
+          <p className="mt-[6px] font-bold text-[20px] leading-[24px] text-black">{proxy?.delegateName ?? '미지정'}</p>
+          {/* 명세 응답에 대리인 번호가 없어서 연결 상태를 보여줍니다. */}
+          <p className="font-normal text-[12px] text-mute-green">
+            {proxy ? STATUS[proxy.status as keyof typeof STATUS] : '대리인을 지정해주세요'}
+          </p>
         </div>
         <Button
-          title="변경"
+          title={proxy ? '변경' : '지정'}
           variant="outline"
           size="sm"
           className="h-7 bg-white"
           onClick={() => navigate('/proxy-designate')}
         />
       </div>
-      <p className="mt-1 font-normal text-[12px] text-slate">휴대폰 비상연락처에도 {proxy.name}님을 등록하세요.</p>
+      {proxy && (
+        <p className="mt-1 font-normal text-[12px] text-slate">휴대폰 비상연락처에도 {proxy.delegateName}님을 등록하세요.</p>
+      )}
 
       <p className="mt-12 font-bold text-[19px] text-title">대리 요청 업무</p>
       <div className="mt-2 gap-5">
         {requests.map((request) => (
           <div
-            key={request.task}
+            key={request.taskId}
             className="h-20 flex-row justify-between pl-4 pr-2 pt-[14px] border border-gray-200 rounded-xl bg-white"
           >
-            <p className="font-bold text-[16px] text-title">{request.task}</p>
+            <p className="font-bold text-[16px] text-title">{request.title}</p>
             <div className="items-end gap-2">
               <div className="h-6 justify-center px-[11px] rounded-full bg-mint-light">
-                <p className="font-medium text-[12px] text-mute-green">담당자: {request.assignee}</p>
+                <p className="font-medium text-[12px] text-mute-green">담당자: {request.assigneeName}</p>
               </div>
               <button
                 type="button"
-                onClick={() => navigate(`/task-share?${new URLSearchParams({ task: request.task })}`)}
+                onClick={() => navigate(`/task-share?taskId=${request.taskId}`)}
                 className="font-bold text-[14px] text-slate"
               >
                 공유할 정보 설정 →

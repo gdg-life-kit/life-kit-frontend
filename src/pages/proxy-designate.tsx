@@ -1,27 +1,51 @@
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { delegations, type Relationship } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { Dropdown } from '@/components/Dropdown';
 import { BackButton } from '@/components/Header';
+import { digits } from '@/components/PhoneVerify';
 import { Popup } from '@/components/Popup';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 
-const RELATIONS = ['가족', '친구', '이웃', '지인', '기타'];
+const RELATIONS: Record<string, Relationship> = {
+  가족: 'FAMILY',
+  친구: 'FRIEND',
+  이웃: 'NEIGHBOR',
+  지인: 'ACQUAINTANCE',
+  기타: 'OTHER',
+};
 
 // 피그마: 대리인 지정화면 + 요청 전송 후 화면 팝업창
 export default function ProxyDesignateScreen() {
   const navigate = useNavigate();
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [relation, setRelation] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+
+  // DEL-01: 관계는 선택이라 고르지 않으면 보내지 않습니다.
+  const invite = useMutation({
+    mutationFn: () =>
+      delegations.invite({ name, phone: digits(phone), relationship: relation ? RELATIONS[relation] : undefined }),
+  });
+  const sent = invite.isSuccess;
 
   return (
-    // TODO: 대리인 지정 요청 API 연동
-    <Screen footer={<Button title="대리인 지정 요청하기" bold onClick={() => setSent(true)} />}>
+    <Screen
+      footer={
+        <Button
+          title="대리인 지정 요청하기"
+          bold
+          disabled={!name.trim() || digits(phone).length !== 11 || invite.isPending}
+          onClick={() => invite.mutate()}
+        />
+      }
+    >
       <BackButton />
       <p className={cn(text.pageTitle, 'mt-7')}>비상상황 대리인을{'\n'}지정해주세요</p>
 
@@ -46,8 +70,16 @@ export default function ProxyDesignateScreen() {
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
         />
-        <TextField label="휴대폰 번호" labelClassName="font-medium" placeholder="입력" type="tel" autoComplete="tel" />
-        <Dropdown label="나와의 관계(선택)" options={RELATIONS} value={relation} onChange={setRelation} />
+        <TextField
+          label="휴대폰 번호"
+          labelClassName="font-medium"
+          placeholder="입력"
+          type="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+        />
+        <Dropdown label="나와의 관계(선택)" options={Object.keys(RELATIONS)} value={relation} onChange={setRelation} />
       </div>
 
       <div className="mt-[26px] gap-1 px-4 py-[13px] border border-deep-green rounded-xl bg-mint">
@@ -60,7 +92,7 @@ export default function ProxyDesignateScreen() {
         </p>
       </div>
 
-      <Popup visible={sent} onClose={() => setSent(false)} className="items-center px-[17px] pt-[23px] pb-[21px]">
+      <Popup visible={sent} onClose={() => navigate('/home', { replace: true })} className="items-center px-[17px] pt-[23px] pb-[21px]">
         <img src="/icons/done-check.png" alt="" className="size-15" />
         <Badge label="연결 대기" className="mt-[11px]" />
         <p className="mt-1 font-bold text-[16px] leading-[19px] text-title">대리인 지정 요청을 보냈어요!</p>
@@ -72,7 +104,7 @@ export default function ProxyDesignateScreen() {
           <p className="mb-1 font-semibold text-[16px] leading-[19px] text-slate">요청한 대리인</p>
           <div className="flex-row items-center justify-between">
             <p className="font-normal text-[12px] leading-[14px] text-slate">이름</p>
-            <p className="font-normal text-[12px] leading-[14px] text-black">{name}</p>
+            <p className="font-normal text-[12px] leading-[14px] text-black">{invite.data?.delegateName}</p>
           </div>
           <div className="flex-row items-center justify-between">
             <p className="font-normal text-[12px] leading-[14px] text-slate">연결 상태</p>
@@ -84,10 +116,7 @@ export default function ProxyDesignateScreen() {
           title="홈으로 이동"
           size="md"
           className="self-stretch mt-[41px] rounded-lg"
-          onClick={() => {
-            setSent(false);
-            navigate('/home', { replace: true });
-          }}
+          onClick={() => navigate('/home', { replace: true })}
         />
       </Popup>
     </Screen>

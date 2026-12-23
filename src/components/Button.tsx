@@ -52,7 +52,7 @@ export function Button({ title, variant = 'primary', size = 'lg', bold, classNam
       type="button"
       data-pressed={pressed || undefined}
       className={cn(
-        'items-center justify-center font-semibold',
+        'items-center justify-center font-semibold disabled:opacity-40',
         smartAnimate,
         SIZE[size],
         VARIANT[variant],

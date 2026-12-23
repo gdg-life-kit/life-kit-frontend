@@ -1,15 +1,14 @@
-import { useSearchParams } from 'react-router';
-
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 
-// TODO: API 연동 전 임시 데이터
-const owner = '민지';
+import { useGuestRequest } from './guest';
 
 // 피그마: 05-1 · 업무 요청 거절 완료
 export default function TaskRejectedScreen() {
-  const task = useSearchParams()[0].get('task') ?? '집 관리';
+  const request = useGuestRequest().data;
+  const owner = request?.ownerName ?? '';
+  const task = request?.title ?? '';
 
   return (
     <Screen decor>

@@ -1,21 +1,23 @@
+import { useQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
 import { useNavigate } from 'react-router';
 
+import { auth, tasks } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 
-// TODO: API 연동 전 임시 데이터
-const summary = [
-  { label: '비상 대리인', value: '연결 완료' },
-  { label: '등록된 업무', value: '4개' },
-  { label: '공유 정보', value: '설정 완료' },
-];
-
 // 피그마: 02-2 · 설정완료 화면
 export default function SetupCompleteScreen() {
   const navigate = useNavigate();
+  const home = useQuery({ queryKey: ['home'], queryFn: auth.home }).data;
+  const taskCount = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items.length ?? 0;
+  const summary = [
+    { label: '비상 대리인', value: home?.delegateConnected ? '연결 완료' : '연결 전' },
+    { label: '등록된 업무', value: `${taskCount}개` },
+    { label: '공유 정보', value: '설정 완료' },
+  ];
 
   return (
     <Screen decor footer={<Button title="홈으로 이동" onClick={() => navigate('/home', { replace: true })} />}>

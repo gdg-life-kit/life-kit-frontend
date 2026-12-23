@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { TabBar } from '@/components/TabBar';
 import EmergencyTransfer from '@/pages/emergency-transfer';
 import HandoverDone from '@/pages/handover-done';
+import KakaoCallback from '@/pages/kakao-callback';
 import Home from '@/pages/home';
 import LifeInfo from '@/pages/life-info';
 import Login from '@/pages/login';
@@ -54,6 +55,8 @@ export const router = createBrowserRouter([
       { path: '/start', element: <Start /> },
       { path: '/login', element: <Login /> },
       { path: '/signup', element: <Signup /> },
+      // 카카오 동의 후 돌아오는 주소 (백엔드 명세 v0.4 제안)
+      { path: '/auth/kakao/callback', element: <KakaoCallback /> },
 
       // 일반 회원
       { path: '/life-info', element: <LifeInfo /> },
@@ -71,11 +74,11 @@ export const router = createBrowserRouter([
       { path: '/proxy-targets', element: <ProxyTargets /> },
       { path: '/proxy-request', element: <ProxyRequest /> },
 
-      // 담당자 (문자 링크)
-      { path: '/task-request', element: <TaskRequest /> },
-      { path: '/task-info', element: <TaskInfo /> },
-      { path: '/task-rejected', element: <TaskRejected /> },
-      { path: '/task-expired', element: <TaskExpired /> },
+      // 담당자 (문자 링크: /guest/request#token=…, 백엔드 명세 v0.4 주소)
+      { path: '/guest/request', element: <TaskRequest /> },
+      { path: '/guest/request/work', element: <TaskInfo /> },
+      { path: '/guest/request/rejected', element: <TaskRejected /> },
+      { path: '/guest/request/expired', element: <TaskExpired /> },
 
       {
         element: <TabsLayout />,

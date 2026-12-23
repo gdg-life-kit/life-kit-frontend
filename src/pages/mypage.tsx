@@ -1,18 +1,33 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { auth } from '@/api/lifekit';
 import { AppHeader } from '@/components/Header';
 import { MenuCard } from '@/components/MenuCard';
 import { Screen } from '@/components/Screen';
 import { Switch } from '@/components/Switch';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { tokenStorage } from '@/lib/token-storage';
 
 // 피그마: 04. 마이 페이지
 // 디자인이 아직 없는 메뉴는 onClick 없이 둡니다.
 export default function MyPageScreen() {
   const navigate = useNavigate();
   const [notification, setNotification] = useState(true);
+  const queryClient = useQueryClient();
+
+  // AUTH-06: 서버 응답과 상관없이 이 기기의 토큰과 캐시는 지웁니다.
+  const logout = useMutation({
+    mutationFn: auth.logout,
+    meta: { silent: true },
+    onSettled: () => {
+      tokenStorage.clear();
+      queryClient.clear();
+      navigate('/', { replace: true });
+    },
+  });
 
   return (
     <Screen>
@@ -93,7 +108,7 @@ export default function MyPageScreen() {
       <SectionTitle title="기타" />
       <div className="gap-2">
         <ActionRow icon="/icons/terms.png" title="이용약관 및 개인정보 처리방침" />
-        <ActionRow icon="/icons/logout.png" title="로그아웃" onClick={() => navigate('/', { replace: true })} />
+        <ActionRow icon="/icons/logout.png" title="로그아웃" onClick={() => logout.mutate()} />
         <ActionRow icon="/icons/person-delete.png" title="회원 탈퇴" danger />
       </div>
     </Screen>

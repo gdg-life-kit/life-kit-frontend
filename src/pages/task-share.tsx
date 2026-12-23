@@ -1,48 +1,87 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
+import { auth, lifeEntries, tasks, type TaskInput } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { CheckBox } from '@/components/CheckBox';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
+import { toApiDate, toInputDate } from '@/lib/date';
 
-// TODO: API 연동 전 임시 데이터 (업무별 공유 항목)
-const ITEMS = ['사료 위치', '급식 시간', '동물병원 연락처'];
+type Draft = Omit<TaskInput, 'sharedEntryIds' | 'allowDelegate' | 'shareEndDate'>;
 
 // 피그마: 02-1 · 업무 정보 공유 설정
+// - 새 업무: 업무 및 담당자 등록에서 넘어온 입력값과 함께 TASK-02로 저장
+// - ?taskId=: 등록된 업무의 공개 항목과 종료일을 TASK-03으로 수정
 export default function TaskShareScreen() {
   const navigate = useNavigate();
-  const task = useSearchParams()[0].get('task');
-  const [checked, setChecked] = useState(ITEMS);
+  const taskId = useSearchParams()[0].get('taskId');
+  const draft: Draft | undefined = useLocation().state?.draft;
+  const saved = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items.find((t) => t.taskId === taskId);
+  const entries = useQuery({ queryKey: ['life-entries'], queryFn: lifeEntries.list }).data?.items ?? [];
+  const home = useQuery({ queryKey: ['home'], queryFn: auth.home }).data;
+  const task = saved ?? draft;
 
-  const toggle = (item: string) =>
-    setChecked((prev) => (prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]));
+  // 업무와 같은 분류의 생활 정보만 보여줍니다. 없으면 전체.
+  const sameCategory = entries.filter((e) => e.category === task?.category);
+  const options = sameCategory.length ? sameCategory : entries;
+
+  const [checked, setChecked] = useState<string[] | null>(null);
+  const [endDate, setEndDate] = useState<string | null>(null);
+  const checkedIds = checked ?? saved?.sharedEntryIds ?? options.map((e) => e.entryId);
+  const endDateText = endDate ?? toInputDate(saved?.shareEndDate);
+
+  const toggle = (id: string) =>
+    setChecked(checkedIds.includes(id) ? checkedIds.filter((i) => i !== id) : [...checkedIds, id]);
+
+  const save = useMutation({
+    mutationFn: () => {
+      // ponytail: 승인된 대리인이 있을 때만 대리 허용. 연결 전 업무는 연결 후 다시 저장해야 대리인이 쓸 수 있어요.
+      const setting = { sharedEntryIds: checkedIds, shareEndDate: toApiDate(endDateText), allowDelegate: !!home?.delegateConnected };
+      return saved ? tasks.update({ ...saved, ...setting }) : tasks.create({ ...draft!, ...setting });
+    },
+    onSuccess: () => navigate('/setup-complete', { replace: true }),
+  });
 
   return (
-    // TODO: 공유 설정 저장 API 연동
-    <Screen decor footer={<Button title="공유 설정 저장" onClick={() => navigate('/setup-complete')} />}>
+    <Screen
+      decor
+      footer={
+        <Button
+          title="공유 설정 저장"
+          disabled={!task || checkedIds.length === 0 || save.isPending}
+          onClick={() => save.mutate()}
+        />
+      }
+    >
       <BackButton />
       <p className="mt-7 font-bold text-[28px] leading-[33px] text-deep-green">업무 정보 공유 설정</p>
       {task && (
         <div className="h-9 mt-[21px] self-start justify-center px-[13px] rounded-full bg-peach">
-          <p className="font-normal text-[12px] text-warning-text">{task}</p>
+          <p className="font-normal text-[12px] text-warning-text">{task.title}</p>
         </div>
       )}
 
-      <div className="h-40 mt-[14px] pt-[14px] px-4 border border-gray-200 rounded-xl bg-white">
+      <div className="min-h-40 mt-[14px] pt-[14px] pb-4 px-4 border border-gray-200 rounded-xl bg-white">
         <p className="font-semibold text-[16px] leading-[19px] text-deep-green">담당자에게 보여줄 정보</p>
+        {options.length === 0 && (
+          <button type="button" onClick={() => navigate('/life-info')} className="mt-4 self-start text-[14px] text-slate underline">
+            먼저 생활 정보를 등록해주세요
+          </button>
+        )}
         <div className="mt-4 gap-4">
-          {ITEMS.map((item) => (
+          {options.map((entry) => (
             <button
-              key={item}
+              key={entry.entryId}
               type="button"
               role="checkbox"
-              aria-checked={checked.includes(item)}
-              onClick={() => toggle(item)}
+              aria-checked={checkedIds.includes(entry.entryId)}
+              onClick={() => toggle(entry.entryId)}
               className="flex-row items-center gap-3"
             >
-              <CheckBox checked={checked.includes(item)} size={20} />
-              <span className="font-normal text-[14px] leading-[20px] text-mute-green">{item}</span>
+              <CheckBox checked={checkedIds.includes(entry.entryId)} size={20} />
+              <span className="font-normal text-[14px] leading-[20px] text-mute-green">{entry.label}</span>
             </button>
           ))}
         </div>
@@ -54,9 +93,11 @@ export default function TaskShareScreen() {
         <div className="h-10 mt-1 flex-row items-center px-3 border border-sand rounded-xl">
           <input
             className="flex-1 min-w-0 h-full font-normal text-[14px] text-ink placeholder:text-mute-green"
-            placeholder="날짜 선택"
+            placeholder="YYYY.MM.DD"
             inputMode="numeric"
             aria-label="공유 종료일"
+            value={endDateText}
+            onChange={(e) => setEndDate(e.target.value)}
           />
           <img src="/icons/calendar.png" alt="" className="size-6" />
         </div>
