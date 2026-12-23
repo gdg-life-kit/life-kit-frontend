@@ -22,7 +22,7 @@ export default function SignupScreen() {
 
   return (
     // TODO: 회원가입 API 연동 후 입력값 검증과 함께 연결
-    <Screen footer={<Button title="일반 회원가입 완료" onPress={() => router.replace('/home')} />}>
+    <Screen footer={<Button title="일반 회원가입 완료" bold onPress={() => router.replace('/home')} />}>
       <BackButton />
       <Text style={styles.title}>회원가입</Text>
       <View style={styles.fields}>

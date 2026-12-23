@@ -90,8 +90,10 @@ const styles = StyleSheet.create({
     borderColor: colors.gray200,
     backgroundColor: colors.white,
   },
+  // 피그마 126:268: 누른 카드는 민트 배경 + 초록 테두리
   cardPressed: {
     borderColor: colors.deepGreen,
+    backgroundColor: colors.mint,
   },
   cardIcon: {
     width: 40,

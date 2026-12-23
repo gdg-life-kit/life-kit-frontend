@@ -12,7 +12,7 @@ import { colors, fonts, textStyles } from '@/constants/theme';
 export default function TaskAssigneeScreen() {
   return (
     // TODO: 담당자 등록 API 연동
-    <Screen footer={<Button title="담당자 등록하기" onPress={() => router.back()} />}>
+    <Screen footer={<Button title="담당자 등록하기" bold onPress={() => router.back()} />}>
       <BackButton />
       <Text style={[textStyles.pageTitle, styles.title]}>업무 및 담당자 등록</Text>
       <Text style={textStyles.pageSubtitle}>비상상황에서 대신 처리할 업무와 담당자를 지정해주세요</Text>

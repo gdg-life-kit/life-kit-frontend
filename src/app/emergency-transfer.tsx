@@ -23,7 +23,7 @@ export default function EmergencyTransferScreen() {
       footer={
         <>
           <Text style={styles.footerNote}>담당자는 휴대폰 비상연락처에 없어도 돼요.</Text>
-          <Button title="편집하기" variant="outline" size="md" onPress={openShareSettings} />
+          <Button title="편집하기" variant="outline" size="md" bold onPress={openShareSettings} />
         </>
       }
     >
