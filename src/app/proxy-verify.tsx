@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
-import { SocialAuth } from '@/components/SocialAuth';
 import { TextField } from '@/components/TextField';
 import { colors, fonts, textStyles } from '@/constants/theme';
 
@@ -34,8 +33,6 @@ export default function ProxyVerifyScreen() {
         </View>
         <TextField label="인증번호" labelColor={colors.deepGreen} placeholder="입력" keyboardType="number-pad" />
       </View>
-
-      <SocialAuth style={styles.social} />
     </Screen>
   );
 }
@@ -68,8 +65,5 @@ const styles = StyleSheet.create({
   },
   requestButton: {
     width: 100,
-  },
-  social: {
-    marginTop: 40,
   },
 });

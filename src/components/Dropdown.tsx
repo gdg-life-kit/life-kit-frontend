@@ -64,9 +64,9 @@ const styles = StyleSheet.create({
   raised: {
     zIndex: 10,
   },
-  // TextField(Input_button)와 같은 라벨
+  // 피그마 대리인 지정화면의 라벨 (Medium 16)
   label: {
-    fontFamily: fonts.bold,
+    fontFamily: fonts.medium,
     fontSize: 16,
     lineHeight: 19,
     color: colors.black,

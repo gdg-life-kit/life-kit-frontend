@@ -5,13 +5,15 @@ import { colors, fonts } from '@/constants/theme';
 type Props = TextInputProps & {
   label: string;
   labelColor?: string;
+  /** 피그마에서 화면마다 라벨 굵기가 다릅니다 (기본 Bold) */
+  labelFont?: string;
 };
 
 // 피그마 Component 프레임의 Input_button (라벨 + 입력창)
-export function TextField({ label, labelColor = colors.black, style, ...rest }: Props) {
+export function TextField({ label, labelColor = colors.black, labelFont = fonts.bold, style, ...rest }: Props) {
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+      <Text style={[styles.label, { color: labelColor, fontFamily: labelFont }]}>{label}</Text>
       <TextInput
         style={[styles.input, style]}
         placeholderTextColor={colors.gray400}
@@ -27,7 +29,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    fontFamily: fonts.bold,
     fontSize: 16,
   },
   input: {

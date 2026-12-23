@@ -55,8 +55,8 @@ function LifeInfoForm({ type }: { type: FormType }) {
     <Screen
       footer={
         <>
-          {/* TODO: 생활 정보 저장 API 연동. 디자인의 버튼 문구가 "버튼"이라 저장하기로 둡니다. */}
-          <Button title="저장하기" onPress={() => router.back()} />
+          {/* TODO: 생활 정보 저장 API 연동 */}
+          <Button title="저장" onPress={() => router.back()} />
           <Text style={styles.formFooter}>정보는 이후에도 수정할 수 있어요.</Text>
         </>
       }
@@ -114,7 +114,7 @@ function PetInfoScreen() {
         <>
           <Text style={styles.footer}>정보는 이후에도 수정할 수 있어요.</Text>
           {/* TODO: 생활 정보 저장 API 연동 */}
-          <Button title="저장하기" onPress={() => router.back()} />
+          <Button title="저장" onPress={() => router.back()} />
         </>
       }
     >
@@ -145,6 +145,7 @@ function PetInfoScreen() {
 
 // 이 화면의 입력창은 안내 문구가 12pt로 작습니다.
 const smallInput = {
+  labelFont: fonts.semiBold,
   style: { fontSize: 12 },
   placeholderTextColor: colors.gray300,
 };
@@ -166,7 +167,7 @@ function PetField({ label, placeholder }: { label: string; placeholder: string }
 
 const styles = StyleSheet.create({
   title: {
-    marginTop: 57,
+    marginTop: 28,
   },
   subtitle: {
     marginTop: 15,
@@ -175,12 +176,14 @@ const styles = StyleSheet.create({
     color: colors.slate,
   },
   petCard: {
-    marginTop: 11,
+    marginTop: 40,
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 23,
+    borderWidth: 1,
+    borderColor: colors.deepGreen,
     borderRadius: 18,
-    backgroundColor: colors.sage,
+    backgroundColor: colors.mint,
   },
   petHeader: {
     flexDirection: 'row',

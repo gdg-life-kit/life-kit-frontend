@@ -12,7 +12,7 @@ import { colors, fonts, textStyles } from '@/constants/theme';
 export default function ShareSettingsScreen() {
   return (
     // TODO: 공유 설정 API 연동
-    <Screen footer={<Button title="공유 설정 완료" onPress={() => router.back()} />}>
+    <Screen footer={<Button title="공유 설정 완료" bold onPress={() => router.back()} />}>
       <BackButton />
       <Text style={[textStyles.pageTitle, styles.title]}>업무 정보 공유 설정</Text>
       <Text style={textStyles.pageSubtitle}>비상상황에서 대신 처리할 업무와 담당자를 지정해주세요</Text>

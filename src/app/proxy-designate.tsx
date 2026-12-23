@@ -21,7 +21,7 @@ export default function ProxyDesignateScreen() {
 
   return (
     // TODO: 대리인 지정 요청 API 연동
-    <Screen footer={<Button title="대리인 지정 요청하기" onPress={() => setSent(true)} />}>
+    <Screen footer={<Button title="대리인 지정 요청하기" bold onPress={() => setSent(true)} />}>
       <BackButton />
       <Text style={[textStyles.pageTitle, styles.title]}>비상상황 대리인을{'\n'}지정해주세요</Text>
 
@@ -37,8 +37,8 @@ export default function ProxyDesignateScreen() {
 
       <Text style={[textStyles.sectionTitle, styles.sectionTitle]}>대리인 정보</Text>
       <View style={styles.fields}>
-        <TextField label="이름" placeholder="입력" value={name} onChangeText={setName} textContentType="name" />
-        <TextField label="휴대폰 번호" placeholder="입력" keyboardType="phone-pad" textContentType="telephoneNumber" />
+        <TextField label="이름" labelFont={fonts.medium} placeholder="입력" value={name} onChangeText={setName} textContentType="name" />
+        <TextField label="휴대폰 번호" labelFont={fonts.medium} placeholder="입력" keyboardType="phone-pad" textContentType="telephoneNumber" />
         <Dropdown label="나와의 관계(선택)" options={RELATIONS} value={relation} onChange={setRelation} />
       </View>
 

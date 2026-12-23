@@ -11,7 +11,7 @@ import { colors, fonts } from '@/constants/theme';
 export default function LoginScreen() {
   return (
     // TODO: 로그인 API 연동 후 토큰 저장과 함께 연결
-    <Screen footer={<Button title="로그인" onPress={() => router.replace('/home')} />}>
+    <Screen footer={<Button title="로그인" bold onPress={() => router.replace('/home')} />}>
       <BackButton />
       <View style={styles.hero}>
         <LogoHero>다시 만나서 반가워요!</LogoHero>
@@ -22,6 +22,7 @@ export default function LoginScreen() {
         <TextField
           label="휴대폰 번호"
           labelColor={colors.ink}
+          labelFont={fonts.semiBold}
           placeholder="010-1004-8282"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
@@ -29,6 +30,7 @@ export default function LoginScreen() {
         <TextField
           label="비밀번호"
           labelColor={colors.ink}
+          labelFont={fonts.semiBold}
           placeholder="비밀번호 입력"
           secureTextEntry
           textContentType="password"
