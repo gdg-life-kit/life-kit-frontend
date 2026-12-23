@@ -34,6 +34,21 @@ export const colors = {
   danger: '#9b0000',
   switchOn: '#37d950',
   switchOff: '#d9d9d9',
+
+  // 대리인·인계 화면
+  homeBg: '#f2faf4', // 새 홈 화면 배경
+  leaf: '#2b8340', // 홈 인계 시작하기 버튼, 진행 바
+  leafTrack: '#d8ffe1',
+  mintBorder: '#b5cdbc', // 대상·문자 카드 테두리
+  mintStroke: '#96cca3', // 완료·알림 카드 테두리
+  doneBadge: '#b4debf',
+  peach: '#ffd99f', // 담당자·대기 뱃지
+  rejectBg: '#ffd2d2',
+  rejectDeep: '#8d3333',
+  rejectText: '#892222',
+  decorOuter: '#f8e6aa', // 배경 장식 원
+  decorInner: '#d6f3bf',
+  gray100: '#e9e9e9',
 };
 
 // Android는 fontWeight로 굵기를 고르지 못해서 굵기마다 폰트 이름을 따로 씁니다.

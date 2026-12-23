@@ -19,7 +19,7 @@ export default function MyPageScreen() {
       <AppHeader />
       <Text style={[textStyles.pageTitle, styles.title]}>마이페이지</Text>
 
-      <SectionTitle icon={require('@/assets/icons/info.png')} title="생활 정보 관리" />
+      <SectionTitle title="생활 정보 관리" />
       <MenuCard
         items={[
           {
@@ -32,16 +32,18 @@ export default function MyPageScreen() {
             icon: require('@/assets/icons/house.png'),
             title: '주거 관리 정보',
             description: '출입 방법, 쓰레기 배출, 공과금 확인',
+            onPress: () => router.push({ pathname: '/life-info', params: { type: 'home' } }),
           },
           {
             icon: require('@/assets/icons/payment.png'),
             title: '계약•납부 일정',
             description: '월세, 관리비, 공과금 납부일 관리',
+            onPress: () => router.push({ pathname: '/life-info', params: { type: 'contract' } }),
           },
         ]}
       />
 
-      <SectionTitle icon={require('@/assets/icons/account.png')} title="계정 및 연결 관리" />
+      <SectionTitle title="계정 및 연결 관리" />
       <MenuCard
         items={[
           {
@@ -53,7 +55,7 @@ export default function MyPageScreen() {
             icon: require('@/assets/icons/siren.png'),
             title: '비상 대리인 관리',
             description: '대리인 확인 및 연결 상태 관리',
-            onPress: () => router.push('/emergency-transfer'),
+            onPress: () => router.push('/proxy-designate'),
           },
           {
             icon: require('@/assets/icons/assignee.png'),
@@ -64,7 +66,7 @@ export default function MyPageScreen() {
         ]}
       />
 
-      <SectionTitle icon={require('@/assets/icons/setting.png')} title="서비스 설정" />
+      <SectionTitle title="서비스 설정" />
       <MenuCard
         items={[
           {
@@ -88,7 +90,7 @@ export default function MyPageScreen() {
         ]}
       />
 
-      <SectionTitle icon={require('@/assets/icons/more.png')} title="기타" />
+      <SectionTitle title="기타" />
       <View style={styles.actions}>
         <ActionRow icon={require('@/assets/icons/terms.png')} title="이용약관 및 개인정보 처리방침" />
         <ActionRow icon={require('@/assets/icons/logout.png')} title="로그아웃" onPress={() => router.replace('/')} />
@@ -98,13 +100,8 @@ export default function MyPageScreen() {
   );
 }
 
-function SectionTitle({ icon, title }: { icon: ImageSource; title: string }) {
-  return (
-    <View style={styles.section}>
-      <Image source={icon} style={styles.icon} />
-      <Text style={styles.sectionTitle}>{title}</Text>
-    </View>
-  );
+function SectionTitle({ title }: { title: string }) {
+  return <Text style={styles.sectionTitle}>{title}</Text>;
 }
 
 type ActionRowProps = {
@@ -132,14 +129,10 @@ const styles = StyleSheet.create({
     marginTop: 20,
     marginBottom: 8,
   },
-  section: {
+  sectionTitle: {
     marginTop: 10,
     marginBottom: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  sectionTitle: {
+    lineHeight: 24,
     fontFamily: fonts.semiBold,
     fontSize: 16,
     color: colors.deepGreen,

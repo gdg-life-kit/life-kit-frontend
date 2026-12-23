@@ -24,7 +24,7 @@ export function TextField({ label, labelColor = colors.black, style, ...rest }: 
 
 const styles = StyleSheet.create({
   container: {
-    gap: 7,
+    gap: 8,
   },
   label: {
     fontFamily: fonts.bold,

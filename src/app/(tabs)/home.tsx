@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -6,19 +7,38 @@ import { CheckBox } from '@/components/CheckBox';
 import { AppHeader } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors, fonts, textStyles } from '@/constants/theme';
+import { colors, fonts } from '@/constants/theme';
 
 // TODO: API 연동 전 임시 데이터
+const userName = '민지';
 const progress = { done: 1, total: 2 };
 
-// 피그마: 03. 일반사용자 홈화면
+// 피그마: 03. 일반사용자 홈화면 (286:1960, 새 버전)
 export default function HomeScreen() {
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} style={styles.screen}>
       <AppHeader />
 
-      <Text style={[textStyles.pageTitle, styles.greeting]}>안녕하세요!</Text>
+      <Text style={styles.greeting}>
+        {userName}님,{'\n'}안녕하세요!
+      </Text>
       <Text style={styles.greetingSub}>오늘도 일상을 안전하게 지켜드릴게요.</Text>
+
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View>
+            <Text style={styles.heroTitle}>집을 비우시나요?</Text>
+            <Text style={styles.heroSub}>담당자에게 돌봄과 관리를 안전하게 넘겨요.</Text>
+          </View>
+          <Image source={require('@/assets/images/home-hero.png')} style={styles.heroImage} />
+        </View>
+        <Button
+          title="인계 시작하기"
+          size="md"
+          style={styles.heroButton}
+          onPress={() => router.push('/emergency-transfer')}
+        />
+      </View>
 
       <View style={styles.readyCard}>
         <View style={styles.readyHeader}>
@@ -31,46 +51,50 @@ export default function HomeScreen() {
           <View style={[styles.fill, { width: `${(progress.done / progress.total) * 100}%` }]} />
         </View>
 
-        <View style={styles.checklist}>
-          <View style={styles.checkRow}>
-            <CheckBox checked />
-            <Text style={[styles.checkTitle, styles.grow]}>생활 정보 등록</Text>
-            <Text style={styles.checkDone}>완료</Text>
+        <View style={styles.checkRow}>
+          <CheckBox checked />
+          <Text style={[styles.checkTitle, styles.grow]}>생활 정보 등록</Text>
+          <Text style={styles.checkDone}>완료</Text>
+        </View>
+        <View style={styles.divider} />
+        <View style={[styles.checkRow, styles.afterDivider]}>
+          <CheckBox checked={false} />
+          <View style={styles.grow}>
+            <Text style={styles.checkTitle}>담당자 지정</Text>
+            <Text style={styles.checkDescription}>비상 시 연락할 사람을 정해요</Text>
           </View>
-          <View style={styles.divider} />
-          <View style={styles.checkRow}>
-            <CheckBox checked={false} />
-            <View style={styles.grow}>
-              <Text style={styles.checkTitle}>담당자 지정</Text>
-              <Text style={styles.checkDescription}>비상 시 연락할 사람을 정해요</Text>
-            </View>
-            <Button title="지정하기" size="sm" onPress={() => router.push('/task-assignee')} />
-          </View>
+          <Button
+            title="지정하기"
+            size="sm"
+            style={styles.assignButton}
+            onPress={() => router.push('/task-assignee')}
+          />
         </View>
       </View>
 
-      <View style={styles.hero}>
-        <Text style={styles.heroTitle}>집을 비우시나요?</Text>
-        <Text style={styles.heroSub}>담당자에게 돌봄과 관리를 안전하게 넘겨요.</Text>
-        <Button
-          title="인계 시작하기"
-          variant="accent"
-          size="md"
-          style={styles.heroButton}
-          onPress={() => router.push('/emergency-transfer')}
-        />
-      </View>
-
       <View style={styles.ongoing}>
-        <TextField label="진행 중인 인계" placeholder="진행 중인 인계가 없습니다." editable={false} />
+        <TextField
+          label="진행 중인 인계"
+          placeholder="진행 중인 인계가 없습니다."
+          placeholderTextColor={colors.gray600}
+          style={styles.ongoingInput}
+          editable={false}
+        />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: colors.homeBg,
+  },
   greeting: {
     marginTop: 16,
+    fontFamily: fonts.bold,
+    fontSize: 32,
+    lineHeight: 38,
+    color: colors.ink,
   },
   greetingSub: {
     marginTop: 8,
@@ -78,13 +102,49 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.gray400,
   },
+  hero: {
+    marginTop: 34,
+    // 피그마 값 그대로 (버튼이 오른쪽으로 11px 덜 깁니다)
+    paddingLeft: 11,
+    paddingRight: 22,
+    paddingTop: 14,
+    paddingBottom: 17,
+    borderRadius: 12,
+    backgroundColor: colors.cream,
+  },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    lineHeight: 23,
+    color: colors.gray600,
+  },
+  heroSub: {
+    marginTop: 4,
+    fontFamily: fonts.semiBold,
+    fontSize: 12,
+    lineHeight: 14,
+    color: colors.gray500,
+  },
+  // 내보낸 PNG가 3배율이라 픽셀 크기 / 3 = 화면 크기입니다.
+  heroImage: {
+    width: 218 / 3,
+    height: 179 / 3,
+  },
+  heroButton: {
+    marginTop: 19,
+    backgroundColor: colors.leaf,
+  },
   readyCard: {
-    marginTop: 20,
-    paddingHorizontal: 19,
-    paddingTop: 20,
-    paddingBottom: 15,
-    borderWidth: 1,
-    borderColor: colors.gray200,
+    marginTop: 24,
+    paddingLeft: 18,
+    paddingRight: 15,
+    paddingTop: 19,
+    paddingBottom: 20,
     borderRadius: 12,
     backgroundColor: colors.white,
   },
@@ -107,18 +167,16 @@ const styles = StyleSheet.create({
     height: 8,
     marginTop: 8,
     borderRadius: 28,
-    backgroundColor: colors.beige,
+    backgroundColor: colors.leafTrack,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
     borderRadius: 28,
-    backgroundColor: colors.deepGreen,
-  },
-  checklist: {
-    marginTop: 16,
+    backgroundColor: colors.leaf,
   },
   checkRow: {
+    marginTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -144,32 +202,20 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    marginVertical: 12,
+    marginTop: 12,
     backgroundColor: colors.beige,
   },
-  hero: {
-    marginTop: 25,
-    paddingHorizontal: 13,
-    paddingTop: 20,
-    paddingBottom: 18,
-    borderRadius: 16,
-    backgroundColor: colors.deepGreen,
+  afterDivider: {
+    marginTop: 8,
   },
-  heroTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 24,
-    color: colors.cream,
-  },
-  heroSub: {
-    marginTop: 4,
-    fontFamily: fonts.semiBold,
-    fontSize: 16,
-    color: colors.heroSub,
-  },
-  heroButton: {
-    marginTop: 20,
+  assignButton: {
+    width: 80,
   },
   ongoing: {
     marginTop: 24,
+  },
+  ongoingInput: {
+    paddingHorizontal: 12,
+    borderWidth: 0,
   },
 });

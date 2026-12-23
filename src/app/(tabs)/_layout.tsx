@@ -41,6 +41,8 @@ export default function TabsLayout() {
         name="mypage"
         options={{ title: '마이페이지', tabBarIcon: tabIcon(require('@/assets/icons/tab-mypage.png')) }}
       />
+      {/* 알림은 탭 바를 보여주되 탭 버튼은 두지 않습니다 (홈 종 아이콘으로 진입) */}
+      <Tabs.Screen name="notifications" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -24,7 +24,9 @@ export function AppHeader() {
         style={styles.logo}
         accessibilityLabel="LiFE KiT"
       />
-      <Image source={require('@/assets/icons/bell.png')} style={styles.bell} accessibilityLabel="알림" />
+      <Pressable accessibilityRole="button" accessibilityLabel="알림" hitSlop={8} onPress={() => router.push('/notifications')}>
+        <Image source={require('@/assets/icons/bell.png')} style={styles.bell} />
+      </Pressable>
     </View>
   );
 }

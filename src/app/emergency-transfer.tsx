@@ -23,8 +23,7 @@ export default function EmergencyTransferScreen() {
       footer={
         <>
           <Text style={styles.footerNote}>담당자는 휴대폰 비상연락처에 없어도 돼요.</Text>
-          {/* TODO: 편집 흐름이 디자인에 나오면 연결 */}
-          <Button title="편집하기" variant="outline" size="md" />
+          <Button title="편집하기" variant="outline" size="md" onPress={openShareSettings} />
         </>
       }
     >
@@ -38,8 +37,13 @@ export default function EmergencyTransferScreen() {
           <Text style={styles.proxyName}>{proxy.name}</Text>
           <Text style={styles.proxyPhone}>{proxy.phone}</Text>
         </View>
-        {/* TODO: 대리인 변경 화면이 디자인에 나오면 연결 */}
-        <Button title="변경" variant="outline" size="sm" style={styles.changeButton} />
+        <Button
+          title="변경"
+          variant="outline"
+          size="sm"
+          style={styles.changeButton}
+          onPress={() => router.push('/proxy-designate')}
+        />
       </View>
       <Text style={styles.proxyNote}>휴대폰 비상연락처에도 {proxy.name}님을 등록하세요.</Text>
 
@@ -52,7 +56,11 @@ export default function EmergencyTransferScreen() {
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>담당자: {request.assignee}</Text>
               </View>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={openShareSettings}>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => router.push({ pathname: '/task-share', params: { task: request.task } })}
+              >
                 <Text style={styles.taskLink}>공유할 정보 설정 →</Text>
               </Pressable>
             </View>
