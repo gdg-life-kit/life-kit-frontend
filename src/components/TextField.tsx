@@ -1,45 +1,22 @@
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import type { InputHTMLAttributes } from 'react';
 
-import { colors, fonts } from '@/constants/theme';
+import { cn } from '@/lib/cn';
 
-type Props = TextInputProps & {
+type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
-  labelColor?: string;
-  /** 피그마에서 화면마다 라벨 굵기가 다릅니다 (기본 Bold) */
-  labelFont?: string;
+  /** 피그마에서 화면마다 라벨 굵기·색이 다릅니다 (기본 Bold 검정) */
+  labelClassName?: string;
 };
 
 // 피그마 Component 프레임의 Input_button (라벨 + 입력창)
-export function TextField({ label, labelColor = colors.black, labelFont = fonts.bold, style, ...rest }: Props) {
+export function TextField({ label, labelClassName, className, ...rest }: Props) {
   return (
-    <View style={styles.container}>
-      <Text style={[styles.label, { color: labelColor, fontFamily: labelFont }]}>{label}</Text>
-      <TextInput
-        style={[styles.input, style]}
-        placeholderTextColor={colors.gray400}
-        accessibilityLabel={label}
+    <label className="gap-2">
+      <span className={cn('font-bold text-[16px] text-black', labelClassName)}>{label}</span>
+      <input
+        className={cn('h-[50px] px-[13px] border border-gray-200 rounded-lg bg-white text-[16px] text-ink', className)}
         {...rest}
       />
-    </View>
+    </label>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    gap: 8,
-  },
-  label: {
-    fontSize: 16,
-  },
-  input: {
-    height: 50,
-    paddingHorizontal: 13,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    color: colors.ink,
-  },
-});

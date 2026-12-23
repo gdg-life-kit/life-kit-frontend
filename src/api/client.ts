@@ -1,9 +1,8 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
-import { router } from 'expo-router';
 
 import { tokenStorage } from '@/lib/token-storage';
 
-const baseURL = process.env.EXPO_PUBLIC_API_URL;
+const baseURL = import.meta.env.VITE_API_URL;
 
 // ponytail: 백엔드가 아직 없어서 refresh 경로와 응답 형태는 가정값입니다. 백엔드 API가 정해지면 맞춰 주세요.
 const REFRESH_PATH = '/auth/refresh';
@@ -12,8 +11,8 @@ type RefreshResponse = { accessToken: string; refreshToken: string };
 export const api = axios.create({ baseURL });
 
 // 모든 요청에 저장된 access token을 붙입니다.
-api.interceptors.request.use(async (config) => {
-  const token = await tokenStorage.getAccess();
+api.interceptors.request.use((config) => {
+  const token = tokenStorage.getAccess();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -22,11 +21,11 @@ api.interceptors.request.use(async (config) => {
 let refreshing: Promise<void> | null = null;
 
 async function refreshTokens() {
-  const refreshToken = await tokenStorage.getRefresh();
+  const refreshToken = tokenStorage.getRefresh();
   if (!refreshToken) throw new Error('refresh token 없음');
   // api 인스턴스가 아닌 axios로 보내서 이 요청이 401이어도 interceptor가 다시 돌지 않게 합니다.
   const { data } = await axios.post<RefreshResponse>(`${baseURL}${REFRESH_PATH}`, { refreshToken });
-  await tokenStorage.save(data.accessToken, data.refreshToken);
+  tokenStorage.save(data.accessToken, data.refreshToken);
 }
 
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
@@ -40,9 +39,9 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
     });
     await refreshing;
   } catch {
-    await tokenStorage.clear();
-    // ponytail: 로그인 화면이 생기면 '/login'으로 바꿔 주세요.
-    router.replace('/');
+    tokenStorage.clear();
+    // ponytail: 로그인 API가 연결되면 '/login'으로 바꿔 주세요.
+    window.location.replace('/');
     throw error;
   }
   // 다시 보낼 때 request interceptor가 새 토큰을 붙입니다.

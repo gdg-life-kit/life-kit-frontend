@@ -1,48 +1,26 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { cn } from '@/lib/cn';
 
-import { colors } from '@/constants/theme';
+import { smartAnimate } from './smartAnimate';
 
 type Props = {
   value: boolean;
-  onValueChange: (value: boolean) => void;
-  accessibilityLabel?: string;
+  onChange: (value: boolean) => void;
+  label: string;
 };
 
-// 피그마 Component 프레임의 Switch (60×24). 기본 Switch는 플랫폼마다 모양이 달라서 직접 그립니다.
-export function Switch({ value, onValueChange, accessibilityLabel }: Props) {
+// 피그마 Component 프레임의 Switch (60×24)
+export function Switch({ value, onChange, label }: Props) {
   return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
-      accessibilityLabel={accessibilityLabel}
-      onPress={() => onValueChange(!value)}
-      hitSlop={8}
-      style={[styles.track, value ? styles.trackOn : styles.trackOff]}
+    <button
+      type="button"
+      role="switch"
+      aria-checked={value}
+      aria-label={label}
+      onClick={() => onChange(!value)}
+      className={cn('w-15 h-6 p-px rounded-full', smartAnimate, value ? 'bg-switch-on' : 'bg-switch-off')}
     >
-      <View style={styles.thumb} />
-    </Pressable>
+      {/* 트랙 60 - 여백 2 - 손잡이 32 = 26만큼 이동 */}
+      <div className={cn('w-8 h-[22px] rounded-full bg-white', smartAnimate, value && 'translate-x-[26px]')} />
+    </button>
   );
 }
-
-const styles = StyleSheet.create({
-  track: {
-    width: 60,
-    height: 24,
-    padding: 1,
-    borderRadius: 40,
-  },
-  trackOn: {
-    backgroundColor: colors.switchOn,
-    alignItems: 'flex-end',
-  },
-  trackOff: {
-    backgroundColor: colors.switchOff,
-    alignItems: 'flex-start',
-  },
-  thumb: {
-    width: 32,
-    height: 22,
-    borderRadius: 40,
-    backgroundColor: colors.white,
-  },
-});

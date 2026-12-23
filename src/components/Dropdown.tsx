@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fonts } from '@/constants/theme';
+import { cn } from '@/lib/cn';
+
+import { smartAnimate } from './smartAnimate';
 
 type Props = {
   label: string;
@@ -17,111 +17,52 @@ export function Dropdown({ label, options, value, onChange, placeholder = '입�
   const [open, setOpen] = useState(false);
 
   return (
-    <View style={[styles.container, open && styles.raised]}>
-      <Text style={styles.label}>{label}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
-        style={styles.field}
+    // 펼친 목록이 아래 카드 위로 올라오게 합니다.
+    <div className={cn('gap-2', open && 'z-10')}>
+      {/* 피그마 대리인 지정화면의 라벨 (Medium 16) */}
+      <p className="font-medium text-[16px] leading-[19px] text-black">{label}</p>
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="h-[50px] flex-row items-center pl-[13px] pr-[6px] border border-gray-200 rounded-lg bg-white"
       >
-        <Text style={[styles.value, !value && styles.placeholder]}>{value ?? placeholder}</Text>
-        <Image source={require('@/assets/icons/chevron-down.png')} style={styles.chevron} />
-      </Pressable>
+        <span className={cn('flex-1 font-medium text-[16px] text-gray-600', !value && 'text-gray-400')}>
+          {value ?? placeholder}
+        </span>
+        {/* 피그마 Component 15: 펼치면 화살표가 위를 봅니다 */}
+        <img src="/icons/chevron-down.png" alt="" className={cn('size-6', smartAnimate, open && 'rotate-180')} />
+      </button>
 
-      {open && (
-        <View style={styles.menu}>
-          {options.map((option) => {
-            const selected = option === value;
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="menuitem"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  onChange(option);
-                  setOpen(false);
-                }}
-                style={[styles.option, selected && styles.optionSelected]}
-              >
-                <Text style={styles.check}>{selected ? '✓' : ''}</Text>
-                <Text style={styles.optionText}>{option}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-    </View>
+      <div
+        role="menu"
+        className={cn(
+          'absolute top-[77px] inset-x-0 overflow-hidden rounded-lg bg-white shadow-[0px_4px_12px_rgba(0,0,0,0.12)]',
+          smartAnimate,
+          !open && 'invisible opacity-0',
+        )}
+      >
+        {options.map((option) => {
+          const selected = option === value;
+          return (
+            <button
+              key={option}
+              type="button"
+              role="menuitemradio"
+              aria-checked={selected}
+              onClick={() => {
+                onChange(option);
+                setOpen(false);
+              }}
+              className={cn('h-10 flex-row items-center', selected && 'bg-mint')}
+            >
+              <span className="w-[35px] pl-[14px] text-[14px] text-ink">{selected ? '✓' : ''}</span>
+              <span className="font-medium text-[16px] text-black">{option}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    gap: 8,
-  },
-  // 펼친 목록이 아래 카드 위로 올라오게 합니다.
-  raised: {
-    zIndex: 10,
-  },
-  // 피그마 대리인 지정화면의 라벨 (Medium 16)
-  label: {
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    lineHeight: 19,
-    color: colors.black,
-  },
-  field: {
-    height: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 13,
-    paddingRight: 6,
-    borderWidth: 1,
-    borderColor: colors.gray200,
-    borderRadius: 8,
-    backgroundColor: colors.white,
-  },
-  value: {
-    flex: 1,
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    color: colors.gray600,
-  },
-  placeholder: {
-    color: colors.gray400,
-  },
-  chevron: {
-    width: 24,
-    height: 24,
-  },
-  menu: {
-    position: 'absolute',
-    top: 77,
-    left: 0,
-    right: 0,
-    overflow: 'hidden',
-    borderRadius: 8,
-    backgroundColor: colors.white,
-    boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.12)',
-  },
-  option: {
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  optionSelected: {
-    backgroundColor: colors.mint,
-  },
-  check: {
-    width: 35,
-    paddingLeft: 14,
-    fontSize: 14,
-    color: colors.ink,
-  },
-  optionText: {
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    color: colors.black,
-  },
-});
