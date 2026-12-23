@@ -1,86 +1,38 @@
-import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { colors, fonts } from '@/constants/theme';
+import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 
 // 계정 시작·로그인 화면 상단: 세로 로고 + 한 줄 소개
 export function LogoHero({ children }: { children: ReactNode }) {
   return (
-    <View style={styles.hero}>
-      <Image source={require('@/assets/images/logo.png')} style={styles.heroLogo} accessibilityLabel="LiFE KiT" />
-      <Text style={styles.heroText}>{children}</Text>
-    </View>
+    <div className="items-center gap-1">
+      {/* 내보낸 PNG가 3배율이라 픽셀 크기 / 3 = 화면 크기입니다. */}
+      <img src="/images/logo.png" alt="LiFE KiT" className="w-[171px] h-[119.667px]" />
+      <p className="font-medium text-[14px] leading-[17px] text-gray-500">{children}</p>
+    </div>
   );
 }
 
 // 로그인 후 화면(홈, 마이페이지) 상단: 가로 로고 + 알림
 export function AppHeader() {
+  const navigate = useNavigate();
+
   return (
-    <View style={styles.appHeader}>
-      <Image
-        source={require('@/assets/images/logo-horizontal.png')}
-        style={styles.logo}
-        accessibilityLabel="LiFE KiT"
-      />
-      <Pressable accessibilityRole="button" accessibilityLabel="알림" hitSlop={8} onPress={() => router.push('/notifications')}>
-        <Image source={require('@/assets/icons/bell.png')} style={styles.bell} />
-      </Pressable>
-    </View>
+    <div className="mt-[5px] flex-row items-center justify-between">
+      <img src="/images/logo-horizontal.png" alt="LiFE KiT" className="w-[143.333px] h-[30px]" />
+      <button type="button" aria-label="알림" onClick={() => navigate('/notifications')}>
+        <img src="/icons/bell.png" alt="" className="size-7" />
+      </button>
+    </div>
   );
 }
 
 // 하위 화면 상단의 뒤로 가기 버튼
 export function BackButton() {
+  const navigate = useNavigate();
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="뒤로 가기"
-      hitSlop={8}
-      onPress={() => router.back()}
-      style={styles.back}
-    >
-      <Image source={require('@/assets/icons/back.png')} style={styles.backIcon} />
-    </Pressable>
+    <button type="button" aria-label="뒤로 가기" onClick={() => navigate(-1)} className="self-start">
+      <img src="/icons/back.png" alt="" className="size-8" />
+    </button>
   );
 }
-
-const styles = StyleSheet.create({
-  hero: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  // 내보낸 PNG가 3배율이라 픽셀 크기 / 3 = 화면 크기입니다.
-  heroLogo: {
-    width: 513 / 3,
-    height: 359 / 3,
-  },
-  heroText: {
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 17,
-    color: colors.gray500,
-  },
-  appHeader: {
-    marginTop: 5,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  logo: {
-    width: 430 / 3,
-    height: 90 / 3,
-  },
-  bell: {
-    width: 28,
-    height: 28,
-  },
-  back: {
-    alignSelf: 'flex-start',
-  },
-  backIcon: {
-    width: 32,
-    height: 32,
-  },
-});

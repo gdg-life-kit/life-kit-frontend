@@ -1,34 +1,24 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
 
-import { SelectOption } from '@/components/SelectOption';
-import { textStyles } from '@/constants/theme';
+import { text } from '@/constants/text';
+
+import { SelectOption } from './SelectOption';
 
 // TODO: API 연동 전 임시 데이터
 const TASKS = ['고양이 돌봄', '집 관리', '납부 일정 확인', '기타 업무'];
 
-// "업무 선택" 제목 + 업무 목록 (01-2, 01-3에서 공통). 여러 개를 고를 수 있습니다.
+// "업무 선택" 제목 + 업무 목록 (01-2, 01-3에서 공통). 업무는 하나만 고를 수 있습니다.
 export function TaskSelector() {
-  const [selected, setSelected] = useState<string[]>([TASKS[0]]);
-
-  const toggle = (task: string) =>
-    setSelected((prev) => (prev.includes(task) ? prev.filter((t) => t !== task) : [...prev, task]));
+  const [selected, setSelected] = useState(TASKS[0]);
 
   return (
-    <View>
-      <Text style={textStyles.sectionTitle}>업무 선택</Text>
-      <View style={styles.options}>
+    <div>
+      <p className={text.sectionTitle}>업무 선택</p>
+      <div role="radiogroup" aria-label="업무 선택" className="mt-3 gap-2">
         {TASKS.map((task) => (
-          <SelectOption key={task} label={task} selected={selected.includes(task)} onPress={() => toggle(task)} />
+          <SelectOption key={task} label={task} selected={task === selected} onClick={() => setSelected(task)} />
         ))}
-      </View>
-    </View>
+      </div>
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  options: {
-    marginTop: 12,
-    gap: 8,
-  },
-});

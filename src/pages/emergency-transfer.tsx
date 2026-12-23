@@ -1,0 +1,87 @@
+import { useNavigate } from 'react-router';
+
+import { Button } from '@/components/Button';
+import { BackButton } from '@/components/Header';
+import { Screen } from '@/components/Screen';
+import { text } from '@/constants/text';
+import { cn } from '@/lib/cn';
+
+// TODO: API 연동 전 임시 데이터
+const proxy = { name: '수진', phone: '010-••••-8282' };
+const requests = [
+  { task: '고양이 돌봄', assignee: '나연' },
+  { task: '집 관리', assignee: '령서' },
+];
+
+// 피그마: 02 · 비상 인계 설정
+export default function EmergencyTransferScreen() {
+  const navigate = useNavigate();
+  const openShareSettings = () => navigate('/share-settings');
+
+  return (
+    <Screen
+      footer={
+        <>
+          <p className="mb-2 font-normal text-[12px] text-gray-600 text-center">담당자는 휴대폰 비상연락처에 없어도 돼요.</p>
+          <Button title="편집하기" variant="outline" size="md" bold onClick={openShareSettings} />
+        </>
+      }
+    >
+      <BackButton />
+      <p className={cn(text.pageTitle, 'mt-7')}>비상 인계 설정</p>
+      <p className={text.pageSubtitle}>누가 어떤 업무를 맡을지 미리 등록해주세요.</p>
+
+      <div className="h-22 mt-[30px] flex-row items-center justify-between px-[15px] rounded-xl bg-mint-light">
+        <div>
+          <p className="font-medium text-[12px] text-deep-green">인계 대리인</p>
+          <p className="mt-[6px] font-bold text-[20px] leading-[24px] text-black">{proxy.name}</p>
+          <p className="font-normal text-[12px] text-mute-green">{proxy.phone}</p>
+        </div>
+        <Button
+          title="변경"
+          variant="outline"
+          size="sm"
+          className="h-7 bg-white"
+          onClick={() => navigate('/proxy-designate')}
+        />
+      </div>
+      <p className="mt-1 font-normal text-[12px] text-slate">휴대폰 비상연락처에도 {proxy.name}님을 등록하세요.</p>
+
+      <p className="mt-12 font-bold text-[19px] text-title">대리 요청 업무</p>
+      <div className="mt-2 gap-5">
+        {requests.map((request) => (
+          <div
+            key={request.task}
+            className="h-20 flex-row justify-between pl-4 pr-2 pt-[14px] border border-gray-200 rounded-xl bg-white"
+          >
+            <p className="font-bold text-[16px] text-title">{request.task}</p>
+            <div className="items-end gap-2">
+              <div className="h-6 justify-center px-[11px] rounded-full bg-mint-light">
+                <p className="font-medium text-[12px] text-mute-green">담당자: {request.assignee}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/task-share?${new URLSearchParams({ task: request.task })}`)}
+                className="font-bold text-[14px] text-slate"
+              >
+                공유할 정보 설정 →
+              </button>
+            </div>
+          </div>
+        ))}
+
+        <button
+          type="button"
+          onClick={openShareSettings}
+          className="h-18 flex-row items-center pl-4 pr-[15px] border border-yellow rounded-xl bg-white"
+        >
+          <div className="flex-1 gap-[6px]">
+            <p className="font-bold text-[16px] text-title">업무 정보 공유 설정</p>
+            <p className="font-normal text-[14px] text-gray-500">공개 정보와 종료일을 정하세요.</p>
+          </div>
+          <img src="/icons/chevron-right-lg.png" alt="" className="size-8" />
+        </button>
+      </div>
+    </Screen>
+  );
+}

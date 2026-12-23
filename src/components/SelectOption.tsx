@@ -1,51 +1,30 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { cn } from '@/lib/cn';
 
-import { CheckBox } from '@/components/CheckBox';
-import { colors, fonts } from '@/constants/theme';
+import { CheckBox } from './CheckBox';
+import { smartAnimate } from './smartAnimate';
 
 type Props = {
   label: string;
   selected: boolean;
-  onPress: () => void;
+  onClick: () => void;
 };
 
-// 피그마 Component 프레임의 선택 항목 (Property 1 = ON / OFF)
-export function SelectOption({ label, selected, onPress }: Props) {
+// 피그마 Component 프레임의 선택 항목 (Property 1 = ON / OFF). 목록에서 하나만 고르는 라디오 버튼입니다.
+export function SelectOption({ label, selected, onClick }: Props) {
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={[styles.base, selected ? styles.on : styles.off]}
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onClick}
+      className={cn(
+        'h-[50px] flex-row items-center justify-between pl-[15px] pr-4 border rounded-xl',
+        smartAnimate,
+        selected ? 'bg-sage border-deep-green' : 'bg-white border-gray-200',
+      )}
     >
-      <Text style={styles.label}>{label}</Text>
+      <span className="font-bold text-[16px] text-black">{label}</span>
       <CheckBox checked={selected} size={24} />
-    </Pressable>
+    </button>
   );
 }
-
-const styles = StyleSheet.create({
-  base: {
-    height: 50,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 15,
-    paddingRight: 16,
-    borderWidth: 1,
-    borderRadius: 12,
-  },
-  on: {
-    backgroundColor: colors.sage,
-    borderColor: colors.deepGreen,
-  },
-  off: {
-    backgroundColor: colors.white,
-    borderColor: colors.gray200,
-  },
-  label: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    color: colors.black,
-  },
-});

@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+
+import { Button } from '@/components/Button';
+import { CheckBox } from '@/components/CheckBox';
+import { BackButton } from '@/components/Header';
+import { PersonCard } from '@/components/PersonCard';
+import { Screen } from '@/components/Screen';
+import { smartAnimate } from '@/components/smartAnimate';
+import { text } from '@/constants/text';
+import { cn } from '@/lib/cn';
+
+// TODO: API 연동 전 임시 데이터
+const owner = '민지';
+const me = '수진';
+const tasks = [
+  { name: '고양이 돌봄', assignee: '나연' },
+  { name: '집 관리', assignee: '령서' },
+];
+
+// 피그마: 04 · 허용 업무 선택 (하단 탭 '인계'). 문자를 여러 건 보낼 수 있어서 여러 개를 고를 수 있습니다.
+export default function TransferScreen() {
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<string[]>([tasks[0].name]);
+
+  const toggle = (name: string) =>
+    setSelected((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
+
+  return (
+    <Screen
+      footer={
+        <>
+          <p className="mb-[11px] font-normal text-[12px] text-gray-400">담당자가 수락하면 업무 정보가 열려요.</p>
+          {/* TODO: 문자 발송 API 연동 */}
+          <Button
+            title={`문자 ${selected.length}건 보내기`}
+            disabled={selected.length === 0}
+            className={cn(selected.length === 0 && 'bg-gray-200')}
+            onClick={() => navigate('/status')}
+          />
+        </>
+      }
+    >
+      <BackButton />
+      <p className={cn(text.pageTitle, 'mt-7')}>{owner}의 비상 인계</p>
+      <p className={cn(text.pageSubtitle, 'mt-2')}>{me}님의 계정으로 업무를 요청합니다.</p>
+
+      <div className="mt-[47px]">
+        <PersonCard name={owner} title={`대리 대상   ${owner}`} description={`${owner}와 연결된 비상 대리인   ${me}`} />
+      </div>
+
+      <p className="mt-8 font-bold text-[20px] leading-[23px] text-deep-green">{owner}가 허용한 업무</p>
+      <p className={cn(text.pageSubtitle, 'mt-[10px]')}>받는 사람과 맡길 업무를 확인하세요.</p>
+
+      <div className="mt-[25px] gap-4">
+        {tasks.map((task) => {
+          const checked = selected.includes(task.name);
+          return (
+            <button
+              key={task.name}
+              type="button"
+              role="checkbox"
+              aria-checked={checked}
+              onClick={() => toggle(task.name)}
+              className={cn(
+                'h-15 flex-row items-center gap-3 pl-[11px] pr-3 border border-gray-200 rounded-xl bg-white',
+                smartAnimate,
+                // 피그마 Component 선택 항목(로그인 ON)과 같은 선택 상태
+                checked && 'border-deep-green bg-sage',
+              )}
+            >
+              <CheckBox checked={checked} size={24} />
+              <span className="flex-1 font-bold text-[16px] text-deep-green">{task.name}</span>
+              <div className="h-6 justify-center px-[11px] rounded-full bg-peach">
+                <p className="font-medium text-[12px] text-warning-text">담당자: {task.assignee}</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </Screen>
+  );
+}

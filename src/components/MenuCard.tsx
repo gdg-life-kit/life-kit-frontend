@@ -1,88 +1,45 @@
-import { Image, ImageSource } from 'expo-image';
-import { Fragment, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { colors, fonts } from '@/constants/theme';
+import { Fragment, type ReactNode } from 'react';
 
 export type MenuItem = {
-  icon: ImageSource;
+  icon: string;
   title: string;
   description: string;
-  onPress?: () => void;
+  onClick?: () => void;
   /** 오른쪽 요소. 없으면 화살표를 보여줍니다. */
   right?: ReactNode;
 };
 
+const ROW = 'h-11 flex-row items-center gap-3';
+
 // 피그마 Component 프레임의 3Banner_1 ~ 3 (아이콘 + 제목 + 설명 목록 카드)
 export function MenuCard({ items }: { items: MenuItem[] }) {
   return (
-    <View style={styles.card}>
-      {items.map((item, index) => (
-        <Fragment key={item.title}>
-          {index > 0 && <View style={styles.divider} />}
-          <Pressable
-            accessibilityRole={item.onPress ? 'button' : undefined}
-            disabled={!item.onPress}
-            onPress={item.onPress}
-            style={styles.row}
-          >
-            <Image source={item.icon} style={styles.icon} />
-            <View style={styles.texts}>
-              <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.description}>{item.description}</Text>
-            </View>
-            {item.right ?? (
-              <Image source={require('@/assets/icons/chevron-right.png')} style={styles.chevron} />
+    <div className="pl-[17px] pr-5 py-[6px] border border-sand rounded-xl bg-white">
+      {items.map((item, index) => {
+        const content = (
+          <>
+            <img src={item.icon} alt="" className="size-6" />
+            <div className="flex-1">
+              <p className="font-medium text-[14px] leading-[22px] text-black">{item.title}</p>
+              <p className="font-normal text-[12px] leading-[22px] text-black">{item.description}</p>
+            </div>
+            {item.right ?? <img src="/icons/chevron-right.png" alt="" className="w-[8.667px] h-[14px]" />}
+          </>
+        );
+        return (
+          <Fragment key={item.title}>
+            {index > 0 && <div className="h-px my-[3.5px] bg-sand" />}
+            {/* 누를 수 없는 줄(디자인이 없는 메뉴, 스위치가 있는 줄)은 버튼이 아닌 div로 둡니다. */}
+            {item.onClick ? (
+              <button type="button" onClick={item.onClick} className={ROW}>
+                {content}
+              </button>
+            ) : (
+              <div className={ROW}>{content}</div>
             )}
-          </Pressable>
-        </Fragment>
-      ))}
-    </View>
+          </Fragment>
+        );
+      })}
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    paddingLeft: 17,
-    paddingRight: 20,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: colors.sand,
-    borderRadius: 12,
-    backgroundColor: colors.white,
-  },
-  row: {
-    height: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  icon: {
-    width: 24,
-    height: 24,
-  },
-  texts: {
-    flex: 1,
-  },
-  title: {
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 22,
-    color: colors.black,
-  },
-  description: {
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    lineHeight: 22,
-    color: colors.black,
-  },
-  chevron: {
-    width: 26 / 3,
-    height: 14,
-  },
-  divider: {
-    height: 1,
-    marginVertical: 3.5,
-    backgroundColor: colors.sand,
-  },
-});

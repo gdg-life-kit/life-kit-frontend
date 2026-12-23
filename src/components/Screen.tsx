@@ -1,88 +1,46 @@
-import { ReactNode } from 'react';
-import { ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { Edge, SafeAreaView } from 'react-native-safe-area-context';
+import type { ReactNode } from 'react';
 
-import { colors } from '@/constants/theme';
+import { cn } from '@/lib/cn';
 
 type Props = {
   children: ReactNode;
   /** 화면 아래에 고정되는 영역 (완료 버튼, 안내 문구) */
   footer?: ReactNode;
-  /** 탭 화면은 아래쪽 여백을 탭 바가 처리하므로 ['top']만 넘깁니다. */
-  edges?: Edge[];
   /** 노란 원 장식: true = 오른쪽 위 + 왼쪽 아래, 'top' = 오른쪽 위만 */
   decor?: boolean | 'top';
-  style?: StyleProp<ViewStyle>;
-  contentStyle?: StyleProp<ViewStyle>;
+  className?: string;
+  /** 스크롤 안쪽 내용 영역 */
+  contentClassName?: string;
 };
 
-export function Screen({ children, footer, edges = ['top', 'bottom'], decor, style, contentStyle }: Props) {
+// 화면 틀: 스크롤되는 내용 + 아래 고정 footer
+export function Screen({ children, footer, decor, className, contentClassName }: Props) {
   return (
-    <SafeAreaView style={[styles.safe, style]} edges={edges}>
+    <div className={cn('flex-1 overflow-hidden bg-cream', className)}>
       {decor && (
         <>
-          <Circle style={styles.decorTop} />
-          {decor !== 'top' && <Circle style={styles.decorBottom} />}
+          {/* 피그마 393×852 프레임 기준 위치 */}
+          <Circle className="-top-[82px] -right-25" />
+          {decor !== 'top' && <Circle className="-bottom-[21px] -left-[99px]" />}
         </>
       )}
-      <ScrollView
-        contentContainerStyle={[styles.content, contentStyle]}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
-        {children}
-      </ScrollView>
-      {footer && <View style={styles.footer}>{footer}</View>}
-    </SafeAreaView>
+      <div className="flex-1 overflow-y-auto">
+        <div className={cn('px-5 pb-6', contentClassName)}>{children}</div>
+      </div>
+      {footer && <div className="px-5 pt-2 pb-3">{footer}</div>}
+    </div>
   );
 }
 
-function Circle({ style }: { style: ViewStyle }) {
+function Circle({ className }: { className: string }) {
   return (
-    <View style={[styles.decorOuter, style]}>
-      <View style={styles.decorInner} />
-    </View>
+    <div
+      className={cn(
+        'absolute pointer-events-none w-65 h-65 items-center justify-center rounded-full bg-decor-outer',
+        className,
+      )}
+    >
+      <div className="size-40 rounded-full bg-decor-inner" />
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    overflow: 'hidden',
-    backgroundColor: colors.cream,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-  },
-  footer: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-  // 피그마 393×852 프레임 기준 위치
-  decorOuter: {
-    position: 'absolute',
-    pointerEvents: 'none',
-    width: 260,
-    height: 260,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 130,
-    backgroundColor: colors.decorOuter,
-  },
-  decorInner: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: colors.decorInner,
-  },
-  decorTop: {
-    top: -82,
-    right: -100,
-  },
-  decorBottom: {
-    bottom: -21,
-    left: -99,
-  },
-});
