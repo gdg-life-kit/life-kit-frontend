@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { auth } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton, LogoHero } from '@/components/Header';
-import { digits } from '@/components/PhoneVerify';
+import { digits, formatPhone } from '@/components/PhoneVerify';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { tokenStorage } from '@/lib/token-storage';
@@ -32,7 +32,7 @@ export default function LoginScreen() {
         <Button
           title="로그인"
           bold
-          disabled={!phone || !password || login.isPending}
+          disabled={digits(phone).length !== 11 || !password || login.isPending}
           onClick={() => login.mutate()}
         />
       }
@@ -51,7 +51,7 @@ export default function LoginScreen() {
           type="tel"
           autoComplete="tel"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(formatPhone(e.target.value))}
         />
         <TextField
           label="비밀번호"

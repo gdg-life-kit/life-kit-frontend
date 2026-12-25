@@ -7,6 +7,11 @@ import { Button } from './Button';
 import { TextField } from './TextField';
 
 export const digits = (phone: string) => phone.replace(/\D/g, '');
+// 숫자만 남겨 11자리에서 자르고 010-1234-5678 모양으로 하이픈을 넣습니다.
+export const formatPhone = (v: string) =>
+  digits(v)
+    .slice(0, 11)
+    .replace(/^(\d{3})(\d{1,4})?(\d{1,4})?$/, (_, a, b, c) => [a, b, c].filter(Boolean).join('-'));
 
 // 휴대폰 인증 (AUTH-01 인증번호 받기 → AUTH-02 확인). proof()가 일회용 proofToken을 돌려줍니다.
 export function usePhoneVerify(purpose: Purpose, delegationId?: string) {
@@ -38,7 +43,7 @@ export function PhoneVerifyFields({ verify, labelClassName, inputClassName }: Pr
             autoComplete="tel"
             className={inputClassName}
             value={verify.phone}
-            onChange={(e) => verify.setPhone(e.target.value)}
+            onChange={(e) => verify.setPhone(formatPhone(e.target.value))}
           />
         </div>
         <Button
