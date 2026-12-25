@@ -7,6 +7,7 @@ import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { josa } from '@/lib/josa';
 
 // 명세 「상태별 표시 문구」
 const STATUS: Record<RequestStatus, string> = {
@@ -73,7 +74,7 @@ export default function StatusScreen() {
     >
       <BackButton />
       <p className={cn(text.pageTitle, 'mt-7')}>{owner}님의 인계 현황</p>
-      <p className={cn(text.pageSubtitle, 'mt-1')}>{me}은 담당자별 응답과 진행 상황을 확인할 수 있어요.</p>
+      <p className={cn(text.pageSubtitle, 'mt-1')}>{me && josa(me, '은', '는')} 담당자별 응답과 진행 상황을 확인할 수 있어요.</p>
 
       <div className="mt-7 gap-[11px]">
         {handover?.requests.map((task) => (

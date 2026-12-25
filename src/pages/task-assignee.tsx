@@ -11,14 +11,10 @@ import { TaskSelector } from '@/components/TaskSelector';
 import { TextField } from '@/components/TextField';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { getPetTaskName } from '@/lib/pet-task-name';
 
-// 피그마 업무 목록 → 명세 category
-const TASK_CATEGORY: Record<string, Category> = {
-  '고양이 돌봄': 'PET',
-  '집 관리': 'HOME',
-  '납부 일정 확인': 'BILL',
-  '기타 업무': 'OTHER',
-};
+// 피그마 업무 목록 → 명세 category. 첫 번째 이름은 생활 정보에서 연필로 바꿀 수 있어요 (기본 '반려동물 돌봄').
+const OTHER_TASKS: Record<string, Category> = { '집 관리': 'HOME', '납부 일정 확인': 'BILL', '기타 업무': 'OTHER' };
 
 // 피그마: 01-2 · 업무 및 담당자 등록
 // TASK-02는 이 화면과 공유 설정(02-1)을 한 번에 저장해서, 입력값을 들고 /task-share로 넘어갑니다.
@@ -29,10 +25,16 @@ export default function TaskAssigneeScreen() {
   const saved = useQuery({ queryKey: ['tasks'], queryFn: tasks.list, enabled: !!taskId }).data?.items.find(
     (t) => t.taskId === taskId,
   );
+  const [petTask] = useState(getPetTaskName);
+  // 이미 등록한 반려동물 업무를 고칠 때는 저장된 이름을 그대로 보여줍니다.
+  const TASK_CATEGORY: Record<string, Category> = {
+    [saved?.category === 'PET' ? saved.title : petTask]: 'PET',
+    ...OTHER_TASKS,
+  };
   const [titleInput, setTitle] = useState<string | null>(null);
   const [nameInput, setAssigneeName] = useState<string | null>(null);
   const [phoneInput, setPhone] = useState<string | null>(null);
-  const title = titleInput ?? saved?.title ?? '고양이 돌봄';
+  const title = titleInput ?? saved?.title ?? petTask;
   const assigneeName = nameInput ?? saved?.assigneeName ?? '';
   const phone = phoneInput ?? formatPhone(saved?.assigneePhone ?? '');
 

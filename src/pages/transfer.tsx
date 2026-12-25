@@ -12,6 +12,7 @@ import { Screen } from '@/components/Screen';
 import { smartAnimate } from '@/components/smartAnimate';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { josa } from '@/lib/josa';
 import { useCooldown, waitText } from '@/lib/use-cooldown';
 
 // 피그마: 04 · 허용 업무 선택 (하단 탭 '인계'). 문자를 여러 건 보낼 수 있어서 여러 개를 고를 수 있습니다.
@@ -43,37 +44,46 @@ export default function TransferScreen() {
   });
 
   if (!paramId && targets.length > 1) return <Navigate to="/proxy-targets" replace />;
+  const noTarget = !!connections && !delegationId;
 
   return (
     <Screen
       footer={
-        <>
-          {cooldown.left > 0 && <p className="mb-2 font-medium text-[12px] text-reject-text text-center">{waitText(cooldown.left)}</p>}
-          <p className="mb-[11px] font-normal text-[12px] text-gray-400">담당자가 수락하면 업무 정보가 열려요.</p>
-          <Button
-            title={`문자 ${selected.length}건 보내기`}
-            disabled={selected.length === 0 || send.isPending || cooldown.left > 0}
-            className={cn(selected.length === 0 && 'bg-gray-200')}
-            onClick={() => send.mutate()}
-          />
-        </>
+        !noTarget && (
+          <>
+            {cooldown.left > 0 && <p className="mb-2 font-medium text-[12px] text-reject-text text-center">{waitText(cooldown.left)}</p>}
+            <p className="mb-[11px] font-normal text-[12px] text-gray-400">담당자가 수락하면 업무 정보가 열려요.</p>
+            <Button
+              title={`문자 ${selected.length}건 보내기`}
+              disabled={selected.length === 0 || send.isPending || cooldown.left > 0}
+              className={cn(selected.length === 0 && 'bg-gray-200')}
+              onClick={() => send.mutate()}
+            />
+          </>
+        )
       }
     >
       <BackButton />
-      <p className={cn(text.pageTitle, 'mt-7')}>{owner}의 비상 인계</p>
+      <p className={cn(text.pageTitle, 'mt-7')}>{owner ? `${owner}의 비상 인계` : '비상 인계'}</p>
       <p className={cn(text.pageSubtitle, 'mt-2')}>{me}님의 계정으로 업무를 요청합니다.</p>
 
-      {connections && !delegationId && (
-        <p className="mt-6 font-medium text-[14px] text-gray-400">아직 연결된 사람이 없어요.</p>
+      {noTarget && (
+        <p className="mt-6 font-medium text-[14px] leading-[20px] text-gray-400">
+          아직 대리할 사람이 없어요.{'\n'}누군가 나를 비상 대리인으로 지정하고 수락하면 여기서 인계를 시작할 수 있어요.
+        </p>
       )}
       {owner && (
         <div className="mt-[47px]">
-          <PersonCard name={owner} title={`대리 대상   ${owner}`} description={`${owner}와 연결된 비상 대리인   ${me}`} />
+          <PersonCard name={owner} title={`대리 대상   ${owner}`} description={`${josa(owner, '과', '와')} 연결된 비상 대리인   ${me}`} />
         </div>
       )}
 
-      <p className="mt-8 font-bold text-[20px] leading-[23px] text-deep-green">{owner}가 허용한 업무</p>
-      <p className={cn(text.pageSubtitle, 'mt-[10px]')}>받는 사람과 맡길 업무를 확인하세요.</p>
+      {owner && (
+        <>
+          <p className="mt-8 font-bold text-[20px] leading-[23px] text-deep-green">{josa(owner, '이', '가')} 허용한 업무</p>
+          <p className={cn(text.pageSubtitle, 'mt-[10px]')}>받는 사람과 맡길 업무를 확인하세요.</p>
+        </>
+      )}
 
       <div className="mt-[25px] gap-4">
         {tasks.map((task) => {

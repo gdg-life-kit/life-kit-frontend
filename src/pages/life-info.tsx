@@ -9,6 +9,7 @@ import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { getPetTaskName, savePetTaskName } from '@/lib/pet-task-name';
 
 const CALENDAR = '/icons/calendar.png';
 const CAMERA = '/icons/camera.png';
@@ -154,6 +155,9 @@ function IconInput({ icon, ...rest }: InputHTMLAttributes<HTMLInputElement> & { 
 // 저장 버튼은 디자인에 없어서 다른 등록 화면(01-2, 01-3)과 같은 하단 버튼으로 추가했습니다.
 function PetInfoScreen() {
   const { bind, save, ready } = useLifeForm('PET');
+  // 연필을 누르면 카드 제목(= 반려동물 돌봄 업무 이름)을 바꿉니다. 예) 고양이 돌봄
+  const [petTask, setPetTask] = useState(getPetTaskName);
+  const [renaming, setRenaming] = useState(false);
 
   return (
     <Screen
@@ -170,8 +174,27 @@ function PetInfoScreen() {
 
       <div className="mt-10 px-[18px] pt-3 pb-[23px] border border-deep-green rounded-[18px] bg-mint">
         <div className="flex-row items-center gap-[5px]">
-          <p className={text.sectionTitle}>반려동물 정보</p>
-          <img src="/icons/pencil.png" alt="" className="size-6" />
+          {renaming ? (
+            <input
+              autoFocus
+              aria-label="업무 이름"
+              maxLength={50}
+              defaultValue={petTask}
+              className={cn(text.sectionTitle, 'min-w-0 flex-1 h-8 px-2 rounded-lg bg-white')}
+              onBlur={(e) => {
+                setPetTask(savePetTaskName(e.target.value));
+                setRenaming(false);
+              }}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            />
+          ) : (
+            <p className={text.sectionTitle}>{petTask}</p>
+          )}
+          {!renaming && (
+            <button type="button" aria-label="업무 이름 바꾸기" onClick={() => setRenaming(true)}>
+              <img src="/icons/pencil.png" alt="" className="size-6" />
+            </button>
+          )}
         </div>
         <PetField label="반려동물 이름" placeholder="예 ) 보리" {...bind('반려동물 이름')} />
         <PetField label="종 및 특이사항" placeholder="예 ) 말티즈 • 심장이 약해요" {...bind('종 및 특이사항')} />

@@ -9,6 +9,7 @@ import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { josa } from '@/lib/josa';
 import { useCooldown, waitText } from '@/lib/use-cooldown';
 
 import { isAccessEnded, useGuestRequest } from './guest';
@@ -86,7 +87,7 @@ export default function TaskRequestScreen() {
 
       <p className="mt-9 font-bold text-[24px] leading-[28px] text-deep-green">{task} 요청</p>
       <p className="mt-[9px] font-normal text-[15px] leading-[18px] text-mute-green">
-        {owner}님의 {task}을 맡으시겠어요?{'\n'}수락하면 업무에 필요한 정보가 열려요.
+        {owner}님의 {josa(task, '을', '를')} 맡으시겠어요?{'\n'}수락하면 업무에 필요한 정보가 열려요.
       </p>
     </Screen>
   );

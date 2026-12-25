@@ -8,6 +8,7 @@ import { InfoCard } from '@/components/InfoCard';
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { josa } from '@/lib/josa';
 
 // 피그마: 01-2 · 대기화면 / 01-3 · 연결 요청 수락화면 (DEL-02 받은 요청)
 export default function ProxyConnectScreen() {
@@ -57,7 +58,7 @@ export default function ProxyConnectScreen() {
       </p>
       <InfoCard title="연결하면 할 수 있는 일">
         <p className="font-normal text-[15px] leading-[18px] text-mute-green">
-          비상시 {request.ownerName}가 허용한 업무를 요청하고{'\n'}진행 상황을 확인할 수 있어요.
+          비상시 {josa(request.ownerName, '이', '가')} 허용한 업무를 요청하고{'\n'}진행 상황을 확인할 수 있어요.
         </p>
       </InfoCard>
     </Screen>
