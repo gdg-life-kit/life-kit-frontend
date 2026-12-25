@@ -58,7 +58,13 @@ export default function SignupScreen() {
       footer={
         <>
           {missing && <p className="mb-2 font-medium text-[12px] text-slate text-center">{missing}</p>}
-          <Button title="일반 회원가입 완료" bold disabled={!!missing || signup.isPending} onClick={() => signup.mutate()} />
+          {/* TODO: 임시 · 백엔드 문자 인증(AUTH-01)이 500이라 인증 없이 다음 화면(로그인)으로 넘깁니다. 문자 인증이 열리면 disabled={!!missing || signup.isPending}로 되돌리세요. */}
+          <Button
+            title="일반 회원가입 완료"
+            bold
+            disabled={signup.isPending}
+            onClick={() => (missing ? navigate('/login', { replace: true, state: { phone: verify.phone } }) : signup.mutate())}
+          />
         </>
       }
     >
