@@ -173,6 +173,20 @@ export const handovers = {
   end: (id: string) => postOnce<{ handoverId: string; status: 'ENDED'; endedAt: string; clearedTaskIds: string[] }>(`/handovers/${id}/end`),
 };
 
+export type AccessLog = {
+  handoverId: string;
+  requestId: string;
+  title: string;
+  assigneeName: string;
+  accessedAt: string; // 2026-12-25T17:29:19+09:00 (한국 시간)
+  success: boolean;
+};
+export type AccessLogPage = { items: AccessLog[]; hasNext: boolean };
+
+// [확장] 내 공유 정보 열람 기록. page는 0부터, size는 최대 50
+export const accessLogs = (page: number, size = 20) =>
+  get<AccessLogPage>(`/me/access-logs?page=${page}&size=${size}`);
+
 export type NotificationSettings = {
   handoverEnabled: boolean;
   expiryEnabled: boolean;

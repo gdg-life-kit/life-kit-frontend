@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 
 import { TabBar } from '@/components/TabBar';
 import EmergencyTransfer from '@/pages/emergency-transfer';
+import AccessLogs from '@/pages/access-logs';
 import HandoverDone from '@/pages/handover-done';
 import KakaoCallback from '@/pages/kakao-callback';
 import Home from '@/pages/home';
@@ -89,6 +90,7 @@ export const router = createBrowserRouter([
           { path: '/mypage', element: <MyPage /> },
           // 알림은 탭 바를 보여주되 탭 버튼은 두지 않습니다 (홈 종 아이콘으로 진입)
           { path: '/notifications', element: <Notifications /> },
+          { path: '/access-logs', element: <AccessLogs /> },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },

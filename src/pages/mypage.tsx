@@ -132,6 +132,7 @@ export default function MyPageScreen() {
             icon: '/icons/security.png',
             title: '개인 정보 및 보안',
             description: '정보 열람 기록 및 권한 관련 안내',
+            onClick: () => navigate('/access-logs'),
           },
         ]}
       />
