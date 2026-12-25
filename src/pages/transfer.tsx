@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
 import { auth, delegations, handovers } from '@/api/lifekit';
 import { Button } from '@/components/Button';
@@ -13,14 +13,14 @@ import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 
 // 피그마: 04 · 허용 업무 선택 (하단 탭 '인계'). 문자를 여러 건 보낼 수 있어서 여러 개를 고를 수 있습니다.
-// HAND-01 허용 업무 → HAND-02 업무 요청 보내기. ?delegationId= 없이 탭으로 오면 첫 번째 연결을 씁니다.
+// HAND-01 허용 업무 → HAND-02 업무 요청 보내기. ?delegationId= 없이 탭으로 오면 연결이 하나일 때만 바로 쓰고, 여럿이면 대상 선택으로 보냅니다.
 export default function TransferScreen() {
   const navigate = useNavigate();
   const me = useQuery({ queryKey: ['me'], queryFn: auth.me }).data?.name ?? '';
   const connections = useQuery({ queryKey: ['delegations'], queryFn: delegations.list }).data;
-  const delegationId =
-    useSearchParams()[0].get('delegationId') ??
-    connections?.items.find((d) => d.direction === 'RECEIVED' && d.status === 'ACTIVE')?.delegationId;
+  const targets = connections?.items.filter((d) => d.direction === 'RECEIVED' && d.status === 'ACTIVE') ?? [];
+  const paramId = useSearchParams()[0].get('delegationId');
+  const delegationId = paramId ?? (targets.length === 1 ? targets[0].delegationId : undefined);
   const allowed = useQuery({
     queryKey: ['allowed-tasks', delegationId],
     queryFn: () => handovers.allowedTasks(delegationId!),
@@ -37,6 +37,8 @@ export default function TransferScreen() {
     mutationFn: () => handovers.start(delegationId!, { settingsVersion: allowed!.settingsVersion, taskIds: selected }),
     onSuccess: ({ handoverId }) => navigate(`/status?id=${handoverId}`),
   });
+
+  if (!paramId && targets.length > 1) return <Navigate to="/proxy-targets" replace />;
 
   return (
     <Screen

@@ -13,7 +13,9 @@ import { cn } from '@/lib/cn';
 const target = (n: AppNotification) => {
   if (n.type === 'TASK_REJECTED' || n.type === 'DELIVERY_FAILED') return `/status?id=${n.handoverId ?? ''}`;
   if (n.type === 'EXPIRING_SOON') return '/share-settings';
-  return `/proxy-request?id=${n.delegationId ?? ''}`;
+  // 받은 요청만 수락 화면으로. 내가 보낸 요청의 수락·거절 결과는 비상 인계 설정에서 대리인 상태를 봅니다.
+  if (n.type === 'DELEGATION_INVITED') return `/proxy-request?id=${n.delegationId ?? ''}`;
+  return '/emergency-transfer';
 };
 const ICON: Record<AppNotification['type'], { icon: string; iconSize?: number; iconClassName?: string }> = {
   DELEGATION_INVITED: { icon: '/icons/people-add.png' },

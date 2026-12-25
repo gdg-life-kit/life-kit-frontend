@@ -30,14 +30,13 @@ public/           아이콘, 이미지, 폰트
 
 ## API 연결
 
-브라우저는 항상 같은 도메인의 `/api/v1`(`VITE_API_BASE_URL`)을 호출합니다.
-
-- 로컬: Vite 개발 서버가 `/api`를 `.env`의 `API_PROXY_TARGET`(백엔드 주소)으로 넘깁니다.
-- 배포: `vercel.json`의 rewrite가 `/api/v1/*`를 백엔드로 넘깁니다. 카카오 로그인 쿠키 때문에 같은 도메인으로 맞춥니다.
+브라우저가 백엔드를 직접 호출합니다 (CORS 허용: `http://localhost:5173`, 배포 주소).
+주소는 환경변수 `VITE_API_BASE_URL`로 정합니다. 로컬은 `.env.example`을 `.env`로 복사하고, Vercel은 프로젝트 환경변수에 같은 이름으로 넣은 뒤 다시 배포합니다.
+지금은 임시 연동 서버이고, AWS 배포가 끝나면 `https://life-kit-api.duckdns.org/api/v1`로 값만 바꿉니다.
 
 화면 주소 중 문자 링크(`/guest/request#token=…`)와 카카오 콜백(`/auth/kakao/callback`)은 백엔드 명세에 맞춘 주소라 바꾸지 마세요.
 
-백엔드 Swagger가 열리면 `npm run api`로 Orval 훅을 생성할 수 있습니다 (`API_PROXY_TARGET/v3/api-docs`).
+백엔드 Swagger가 열리면 `npm run api`로 Orval 훅을 생성할 수 있습니다 (`https://life-kit-api.duckdns.org/v3/api-docs`).
 
 ## 배포
 

@@ -6,14 +6,16 @@ type Props = {
   value: boolean;
   onChange: (value: boolean) => void;
   label: string;
+  disabled?: boolean;
 };
 
 // 피그마 Component 프레임의 Switch (60×24)
-export function Switch({ value, onChange, label }: Props) {
+export function Switch({ value, onChange, label, disabled }: Props) {
   return (
     <button
       type="button"
       role="switch"
+      disabled={disabled}
       aria-checked={value}
       aria-label={label}
       onClick={() => onChange(!value)}

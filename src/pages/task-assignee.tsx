@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
-import type { Category } from '@/api/lifekit';
+import { tasks, type Category } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { digits } from '@/components/PhoneVerify';
@@ -21,15 +22,25 @@ const TASK_CATEGORY: Record<string, Category> = {
 
 // 피그마: 01-2 · 업무 및 담당자 등록
 // TASK-02는 이 화면과 공유 설정(02-1)을 한 번에 저장해서, 입력값을 들고 /task-share로 넘어갑니다.
+// ?taskId=: 등록된 업무를 고칩니다. 공유 설정 화면에서 TASK-03으로 함께 저장합니다.
 export default function TaskAssigneeScreen() {
   const navigate = useNavigate();
-  const [title, setTitle] = useState('고양이 돌봄');
-  const [assigneeName, setAssigneeName] = useState('');
-  const [phone, setPhone] = useState('');
+  const taskId = useSearchParams()[0].get('taskId');
+  const saved = useQuery({ queryKey: ['tasks'], queryFn: tasks.list, enabled: !!taskId }).data?.items.find(
+    (t) => t.taskId === taskId,
+  );
+  const [titleInput, setTitle] = useState<string | null>(null);
+  const [nameInput, setAssigneeName] = useState<string | null>(null);
+  const [phoneInput, setPhone] = useState<string | null>(null);
+  const title = titleInput ?? saved?.title ?? '고양이 돌봄';
+  const assigneeName = nameInput ?? saved?.assigneeName ?? '';
+  const phone = phoneInput ?? saved?.assigneePhone ?? '';
 
   const next = () =>
-    navigate('/task-share', {
-      state: { draft: { category: TASK_CATEGORY[title], title, assigneeName, assigneePhone: digits(phone) } },
+    navigate(taskId ? `/task-share?taskId=${taskId}` : '/task-share', {
+      state: {
+        draft: { category: TASK_CATEGORY[title] ?? saved?.category, title, assigneeName, assigneePhone: digits(phone) },
+      },
     });
 
   return (

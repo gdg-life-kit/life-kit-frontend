@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 
 import { delegations, tasks } from '@/api/lifekit';
@@ -19,6 +19,10 @@ export default function EmergencyTransferScreen() {
     (d) => d.direction === 'SENT' && d.status in STATUS,
   );
   const requests = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items ?? [];
+  // DEL-04 · TASK-04: 되돌릴 수 없어서 한 번 묻습니다. 목록은 전역 onSettled가 다시 불러옵니다.
+  const revoke = useMutation({ mutationFn: delegations.revoke });
+  const removeTask = useMutation({ mutationFn: tasks.remove });
+  const ask = (message: string, run: () => void) => window.confirm(message) && run();
 
   return (
     <Screen
@@ -51,7 +55,17 @@ export default function EmergencyTransferScreen() {
         />
       </div>
       {proxy && (
-        <p className="mt-1 font-normal text-[12px] text-slate">휴대폰 비상연락처에도 {proxy.delegateName}님을 등록하세요.</p>
+        <div className="mt-1 flex-row justify-between">
+          <p className="font-normal text-[12px] text-slate">휴대폰 비상연락처에도 {proxy.delegateName}님을 등록하세요.</p>
+          <button
+            type="button"
+            disabled={revoke.isPending}
+            onClick={() => ask(`${proxy.delegateName}님과의 연결을 끊을까요?`, () => revoke.mutate(proxy.delegationId))}
+            className="font-medium text-[12px] text-slate underline"
+          >
+            {proxy.status === 'ACTIVE' ? '연결 해제' : '요청 취소'}
+          </button>
+        </div>
       )}
 
       <p className="mt-12 font-bold text-[19px] text-title">대리 요청 업무</p>
@@ -61,7 +75,21 @@ export default function EmergencyTransferScreen() {
             key={request.taskId}
             className="h-20 flex-row justify-between pl-4 pr-2 pt-[14px] border border-gray-200 rounded-xl bg-white"
           >
-            <p className="font-bold text-[16px] text-title">{request.title}</p>
+            <div className="gap-2">
+              <p className="font-bold text-[16px] text-title">{request.title}</p>
+              <div className="flex-row gap-3 font-medium text-[12px] text-gray-500">
+                <button type="button" onClick={() => navigate(`/task-assignee?taskId=${request.taskId}`)}>
+                  수정
+                </button>
+                <button
+                  type="button"
+                  disabled={removeTask.isPending}
+                  onClick={() => ask(`'${request.title}' 업무를 삭제할까요?`, () => removeTask.mutate(request.taskId))}
+                >
+                  삭제
+                </button>
+              </div>
+            </div>
             <div className="items-end gap-2">
               <div className="h-6 justify-center px-[11px] rounded-full bg-mint-light">
                 <p className="font-medium text-[12px] text-mute-green">담당자: {request.assigneeName}</p>
