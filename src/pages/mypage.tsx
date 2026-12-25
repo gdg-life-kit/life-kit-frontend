@@ -1,8 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 
-import { auth } from '@/api/lifekit';
+import { auth, notifications, type NotificationSettings } from '@/api/lifekit';
 import { AppHeader } from '@/components/Header';
 import { MenuCard } from '@/components/MenuCard';
 import { Screen } from '@/components/Screen';
@@ -15,7 +14,33 @@ import { tokenStorage } from '@/lib/token-storage';
 // 디자인이 아직 없는 메뉴는 onClick 없이 둡니다.
 export default function MyPageScreen() {
   const navigate = useNavigate();
-  const [notification, setNotification] = useState(true);
+  const settings = useQuery({
+    queryKey: ['notification-settings'],
+    queryFn: notifications.settings,
+    staleTime: 0,
+  });
+  // PUT은 두 값을 함께 교체한다. 저장과 재조회가 끝날 때까지 두 스위치를 잠근다.
+  const save = useMutation({ mutationFn: notifications.saveSettings });
+  function settingSwitch(key: keyof NotificationSettings, label: string) {
+    const current = settings.data;
+    if (settings.isError) {
+      return (
+        <button type="button" onClick={() => settings.refetch()} disabled={settings.isFetching}
+          className="text-[12px] text-deep-green" aria-label={label + ' 다시 조회'}>
+          다시 조회
+        </button>
+      );
+    }
+    if (!current) return <span role="status" className="text-[12px]">불러오는 중…</span>;
+    return (
+      <Switch
+        label={label}
+        value={current[key]}
+        disabled={save.isPending || settings.isFetching}
+        onChange={(value) => save.mutate({ ...current, [key]: value })}
+      />
+    );
+  }
   const queryClient = useQueryClient();
 
   // AUTH-06: 서버 응답과 상관없이 이 기기의 토큰과 캐시는 지웁니다.
@@ -93,9 +118,15 @@ export default function MyPageScreen() {
           },
           {
             icon: '/icons/alarm.png',
-            title: '알림 설정',
-            description: '공유 기간 만료 및 인계 알림',
-            right: <Switch value={notification} onChange={setNotification} label="알림 설정" />,
+            title: '비상 인계 알림',
+            description: '업무 거절 및 문자 발송 실패',
+            right: settingSwitch('handoverEnabled', '비상 인계 알림'),
+          },
+          {
+            icon: '/icons/alarm.png',
+            title: '공유 기한 알림',
+            description: '공유 기한 만료 예정',
+            right: settingSwitch('expiryEnabled', '공유 기한 알림'),
           },
           {
             icon: '/icons/security.png',

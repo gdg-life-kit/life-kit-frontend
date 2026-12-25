@@ -13,7 +13,7 @@ type Draft = Omit<TaskInput, 'sharedEntryIds' | 'allowDelegate' | 'shareEndDate'
 
 // 피그마: 02-1 · 업무 정보 공유 설정
 // - 새 업무: 업무 및 담당자 등록에서 넘어온 입력값과 함께 TASK-02로 저장
-// - ?taskId=: 등록된 업무의 공개 항목과 종료일을 TASK-03으로 수정
+// - ?taskId=: 등록된 업무의 공개 항목과 종료일을 TASK-03으로 수정 (업무 수정 화면에서 오면 업무·담당자도 함께)
 export default function TaskShareScreen() {
   const navigate = useNavigate();
   const taskId = useSearchParams()[0].get('taskId');
@@ -21,15 +21,15 @@ export default function TaskShareScreen() {
   const saved = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items.find((t) => t.taskId === taskId);
   const entries = useQuery({ queryKey: ['life-entries'], queryFn: lifeEntries.list }).data?.items ?? [];
   const home = useQuery({ queryKey: ['home'], queryFn: auth.home }).data;
-  const task = saved ?? draft;
+  const task = draft ?? saved;
 
-  // 업무와 같은 분류의 생활 정보만 보여줍니다. 없으면 전체.
+  // 업무와 같은 분류의 생활 정보만 보여줍니다. 없으면 전체를 보여주되 개인정보라서 미리 고르지 않습니다.
   const sameCategory = entries.filter((e) => e.category === task?.category);
   const options = sameCategory.length ? sameCategory : entries;
 
   const [checked, setChecked] = useState<string[] | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
-  const checkedIds = checked ?? saved?.sharedEntryIds ?? options.map((e) => e.entryId);
+  const checkedIds = checked ?? saved?.sharedEntryIds ?? sameCategory.map((e) => e.entryId);
   const endDateText = endDate ?? toInputDate(saved?.shareEndDate);
 
   const toggle = (id: string) =>
@@ -37,9 +37,11 @@ export default function TaskShareScreen() {
 
   const save = useMutation({
     mutationFn: () => {
-      // ponytail: 승인된 대리인이 있을 때만 대리 허용. 연결 전 업무는 연결 후 다시 저장해야 대리인이 쓸 수 있어요.
-      const setting = { sharedEntryIds: checkedIds, shareEndDate: toApiDate(endDateText), allowDelegate: !!home?.delegateConnected };
-      return saved ? tasks.update({ ...saved, ...setting }) : tasks.create({ ...draft!, ...setting });
+      const setting = { sharedEntryIds: checkedIds, shareEndDate: toApiDate(endDateText) };
+      // 수정은 기존 대리 허용 값을 그대로 둡니다. 새 업무는 승인된 대리인이 있을 때만 허용합니다.
+      return saved
+        ? tasks.update({ ...saved, ...draft, ...setting })
+        : tasks.create({ ...draft!, ...setting, allowDelegate: !!home?.delegateConnected });
     },
     onSuccess: () => navigate('/setup-complete', { replace: true }),
   });

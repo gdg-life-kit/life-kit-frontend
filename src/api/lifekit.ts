@@ -88,6 +88,8 @@ type Items<T> = { items: T[] };
 
 const get = <T>(url: string) => api.get<T>(url).then((r) => r.data);
 const post = <T = void>(url: string, body?: unknown) => api.post<T>(url, body).then((r) => r.data);
+// 카카오 시작·교환은 백엔드 임시 쿠키(lk_kakao)를 주고받아야 해서 다른 도메인에도 쿠키를 보냅니다.
+const postWithCookie = <T>(url: string, body?: unknown) => api.post<T>(url, body, { withCredentials: true }).then((r) => r.data);
 const put = <T = void>(url: string, body?: unknown) => api.put<T>(url, body).then((r) => r.data);
 const del = (url: string) => api.delete<void>(url).then(() => undefined);
 
@@ -115,10 +117,10 @@ export const auth = {
   logout: () => del('/auth/session'),
   me: () => get<Member>('/me'),
   home: () => get<Home>('/me/home'),
-  kakaoStart: () => post<{ authorizationUrl: string }>('/auth/kakao/start'),
+  kakaoStart: () => postWithCookie<{ authorizationUrl: string }>('/auth/kakao/start'),
   // 200이면 Session, 202(최초 가입)이면 signupToken
   kakaoExchange: (body: { code: string; state: string }) =>
-    post<Session | { signupToken: string; expiresAt: string }>('/auth/kakao/exchange', body),
+    postWithCookie<Session | { signupToken: string; expiresAt: string }>('/auth/kakao/exchange', body),
   kakaoSignup: (body: { signupToken: string; name: string; proofToken: string; termsAccepted: true; privacyAccepted: true }) =>
     post<Session>('/auth/kakao/signup', body),
 };
@@ -149,13 +151,22 @@ export const tasks = {
 export const handovers = {
   allowedTasks: (delegationId: string) => get<AllowedTasks>(`/delegations/${delegationId}/tasks`),
   start: (delegationId: string, body: { settingsVersion: number; taskIds: string[] }) =>
-    postOnce<Handover>(`/delegations/${delegationId}/handovers`, body),
+    postOnce<Pick<Handover, 'handoverId' | 'requests'> & { status: 'ACTIVE' }>(`/delegations/${delegationId}/handovers`, body),
   list: () => get<Items<Omit<Handover, 'requests'>>>('/handovers'),
   get: (id: string) => get<Handover>(`/handovers/${id}`),
-  end: (id: string) => postOnce<{ handoverId: string; status: 'ENDED'; endedAt: string }>(`/handovers/${id}/end`),
+  end: (id: string) => postOnce<{ handoverId: string; status: 'ENDED'; endedAt: string; clearedTaskIds: string[] }>(`/handovers/${id}/end`),
 };
 
+export type NotificationSettings = {
+  handoverEnabled: boolean;
+  expiryEnabled: boolean;
+};
+
+const settingsPath = '/me/notifications/settings';
+
 export const notifications = {
+  settings: () => get<NotificationSettings>(settingsPath),
+  saveSettings: (settings: NotificationSettings) => put<NotificationSettings>(settingsPath, settings),
   list: () => get<Items<AppNotification>>('/me/notifications'),
   markRead: (id: string) => put(`/me/notifications/${id}/read`),
 };

@@ -2,8 +2,8 @@ import axios from 'axios';
 
 import { tokenStorage } from '@/lib/token-storage';
 
-// 배포는 Vercel rewrite, 로컬은 Vite 프록시가 /api/v1을 백엔드로 넘깁니다.
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL });
+// 백엔드를 직접 호출합니다(CORS). 주소는 환경변수 VITE_API_BASE_URL (.env, Vercel). 없으면 AWS 주소를 씁니다.
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || 'https://life-kit-api.duckdns.org/api/v1' });
 
 // 회원 JWT를 붙입니다. 문자 링크 요청처럼 Authorization을 직접 넣은 요청은 그대로 둡니다.
 api.interceptors.request.use((config) => {
@@ -12,7 +12,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// 프록시가 안 붙어 있으면(백엔드 주소 미설정) 앱 HTML이 대신 옵니다. 성공으로 넘어가지 않게 막습니다.
+// 주소가 잘못돼 API 대신 HTML 페이지가 오면 성공으로 넘어가지 않게 막습니다.
 api.interceptors.response.use((res) => {
   if (typeof res.data === 'string' && res.data.trimStart().startsWith('<')) throw new Error('API 서버에 연결되지 않았어요.');
   return res;

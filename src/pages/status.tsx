@@ -41,6 +41,20 @@ export default function StatusScreen() {
         <BackButton />
         <p className={cn(text.pageTitle, 'mt-7')}>인계 현황</p>
         <p className={cn(text.pageSubtitle, 'mt-1')}>진행 중인 인계가 없어요.</p>
+        {/* ponytail: 이력 디자인이 없어 기존 카드 모양을 씁니다. HAND-03 종료된 인계 */}
+        <div className="mt-7 gap-[11px]">
+          {list.items.map((h) => (
+            <button
+              key={h.handoverId}
+              type="button"
+              onClick={() => navigate(`/status?id=${h.handoverId}`)}
+              className="h-20 justify-center gap-[6px] px-[18px] border border-gray-200 rounded-xl bg-white text-left"
+            >
+              <p className="font-bold text-[16px] leading-[19px] text-deep-green">{h.ownerName}님의 인계 · 종료</p>
+              <p className="font-normal text-[14px] leading-[17px] text-slate">{h.startedAt.slice(0, 10)} 시작</p>
+            </button>
+          ))}
+        </div>
       </Screen>
     );
   }
@@ -83,10 +97,14 @@ export default function StatusScreen() {
         </div>
       </div>
 
-      <p className="mt-8 font-bold text-[24px] leading-[28px] text-deep-green">인계를 종료할까요?</p>
-      <p className="mt-[9px] font-normal text-[15px] leading-[17px] text-slate">
-        남은 업무와 완료 기록을 확인해 주세요.{'\n'}종료 후 담당자는 업무 정보를 볼 수 없어요.
-      </p>
+      {handover?.status === 'ACTIVE' && (
+        <>
+          <p className="mt-8 font-bold text-[24px] leading-[28px] text-deep-green">인계를 종료할까요?</p>
+          <p className="mt-[9px] font-normal text-[15px] leading-[17px] text-slate">
+            남은 업무와 완료 기록을 확인해 주세요.{'\n'}종료 후 담당자는 업무 정보를 볼 수 없어요.
+          </p>
+        </>
+      )}
     </Screen>
   );
 }
