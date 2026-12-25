@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
+import { retryAfter } from '@/api/client';
 import { auth, delegations, handovers } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { CheckBox } from '@/components/CheckBox';
@@ -11,6 +12,7 @@ import { Screen } from '@/components/Screen';
 import { smartAnimate } from '@/components/smartAnimate';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { useCooldown, waitText } from '@/lib/use-cooldown';
 
 // 피그마: 04 · 허용 업무 선택 (하단 탭 '인계'). 문자를 여러 건 보낼 수 있어서 여러 개를 고를 수 있습니다.
 // HAND-01 허용 업무 → HAND-02 업무 요청 보내기. ?delegationId= 없이 탭으로 오면 연결이 하나일 때만 바로 쓰고, 여럿이면 대상 선택으로 보냅니다.
@@ -33,9 +35,11 @@ export default function TransferScreen() {
   const selected = picked ?? tasks.slice(0, 1).map((t) => t.taskId);
   const toggle = (id: string) => setPicked(selected.includes(id) ? selected.filter((i) => i !== id) : [...selected, id]);
 
+  const cooldown = useCooldown();
   const send = useMutation({
     mutationFn: () => handovers.start(delegationId!, { settingsVersion: allowed!.settingsVersion, taskIds: selected }),
     onSuccess: ({ handoverId }) => navigate(`/status?id=${handoverId}`),
+    onError: (e) => retryAfter(e) && cooldown.start(retryAfter(e)),
   });
 
   if (!paramId && targets.length > 1) return <Navigate to="/proxy-targets" replace />;
@@ -44,10 +48,11 @@ export default function TransferScreen() {
     <Screen
       footer={
         <>
+          {cooldown.left > 0 && <p className="mb-2 font-medium text-[12px] text-reject-text text-center">{waitText(cooldown.left)}</p>}
           <p className="mb-[11px] font-normal text-[12px] text-gray-400">담당자가 수락하면 업무 정보가 열려요.</p>
           <Button
             title={`문자 ${selected.length}건 보내기`}
-            disabled={selected.length === 0 || send.isPending}
+            disabled={selected.length === 0 || send.isPending || cooldown.left > 0}
             className={cn(selected.length === 0 && 'bg-gray-200')}
             onClick={() => send.mutate()}
           />

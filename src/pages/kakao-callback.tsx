@@ -15,9 +15,9 @@ export default function KakaoCallbackScreen() {
 
   // 인가 코드는 한 번만 쓸 수 있어서 useQuery로 중복 호출을 막습니다 (StrictMode 두 번 실행 포함).
   const exchange = useQuery({
-    queryKey: ['kakao-exchange', code],
+    queryKey: ['kakao-exchange', code, state],
     queryFn: () => auth.kakaoExchange({ code, state }),
-    enabled: !!code,
+    enabled: !!code && !!state,
     retry: false,
     staleTime: Infinity,
   });
@@ -35,7 +35,7 @@ export default function KakaoCallbackScreen() {
   }, [exchange.data, navigate]);
 
   // 취소했거나 실패하면 처음부터 다시 인증합니다.
-  if (!code || exchange.isError) return <Navigate to="/signup" replace />;
+  if (!code || !state || exchange.isError) return <Navigate to="/signup" replace />;
   return (
     <Screen contentClassName="grow items-center justify-center">
       <p className="font-medium text-[14px] text-gray-500">카카오 로그인 중...</p>

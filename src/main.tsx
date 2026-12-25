@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
-import { errorMessage } from './api/client';
+import { errorMessage, retryAfter } from './api/client';
 import { router } from './router';
 
 import './index.css';
@@ -14,7 +14,8 @@ const queryClient: QueryClient = new QueryClient({
     onSettled: () => queryClient.invalidateQueries(),
     // ponytail: 오류 안내 디자인이 없어 서버 message를 alert로 보여줍니다. 화면에서 직접 처리하면 meta.silent.
     onError: (error, _vars, _ctx, mutation) => {
-      if (!mutation.meta?.silent) alert(errorMessage(error));
+      // 429는 각 화면이 남은 시간을 보여줍니다.
+      if (!mutation.meta?.silent && !retryAfter(error)) alert(errorMessage(error));
     },
   }),
   defaultOptions: {

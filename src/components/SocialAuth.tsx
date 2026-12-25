@@ -22,7 +22,7 @@ export function SocialAuth({ className }: { className?: string }) {
       <p className="font-medium text-[16px] leading-[16px] tracking-[-0.75px] text-gray-500 text-center">간편 인증</p>
       <div className="mt-4 flex-row justify-center gap-4">
         {socials.map((social) => (
-          <button key={social.label} type="button" aria-label={social.label} onClick={social.onClick}>
+          <button key={social.label} type="button" aria-label={social.label} disabled={!!social.onClick && (kakao.isPending || kakao.isSuccess)} onClick={social.onClick}>
             <img src={social.icon} alt="" className="size-12" />
           </button>
         ))}

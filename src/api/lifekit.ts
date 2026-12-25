@@ -88,8 +88,24 @@ type Items<T> = { items: T[] };
 
 const get = <T>(url: string) => api.get<T>(url).then((r) => r.data);
 const post = <T = void>(url: string, body?: unknown) => api.post<T>(url, body).then((r) => r.data);
-// 카카오 시작·교환은 백엔드 임시 쿠키(lk_kakao)를 주고받아야 해서 다른 도메인에도 쿠키를 보냅니다.
-const postWithCookie = <T>(url: string, body?: unknown) => api.post<T>(url, body, { withCredentials: true }).then((r) => r.data);
+// AUTH-08/09는 같은 출처에서 임시 쿠키를 주고받습니다. 회원 JWT는 첨부하지 않습니다.
+async function postWithCookie<T>(url: string, body?: unknown): Promise<T> {
+  const res = await fetch('/api/v1' + url, {
+    method: 'POST',
+    mode: 'same-origin',
+    credentials: 'same-origin',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    headers: { 'X-Kakao-Flow': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: JSON.stringify(body),
+  });
+  if (!res.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('카카오 인증 서버에 연결되지 않았어요.');
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || '카카오 인증을 다시 시작해 주세요.');
+  return data;
+}
 const put = <T = void>(url: string, body?: unknown) => api.put<T>(url, body).then((r) => r.data);
 const del = (url: string) => api.delete<void>(url).then(() => undefined);
 

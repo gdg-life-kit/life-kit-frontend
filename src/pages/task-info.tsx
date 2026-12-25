@@ -2,13 +2,14 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 
-import { errorMessage } from '@/api/client';
+import { errorMessage, retryAfter } from '@/api/client';
 import { guest, hasGuestToken } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { useCooldown, waitText } from '@/lib/use-cooldown';
 
 import { isAccessEnded, useGuestRequest } from './guest';
 
@@ -18,12 +19,17 @@ export default function TaskInfoScreen() {
   const work = useQuery({ queryKey: ['guest-work'], queryFn: guest.work, retry: false, enabled: hasGuestToken() });
   const [note, setNote] = useState('');
   const [ended, setEnded] = useState(false);
+  const cooldown = useCooldown();
 
   const record = useMutation({
     mutationFn: guest.record,
     meta: { silent: true },
     onSuccess: () => setNote(''),
-    onError: (e) => (isAccessEnded(e) ? setEnded(true) : alert(errorMessage(e))),
+    onError: (e) => {
+      if (isAccessEnded(e)) return setEnded(true);
+      if (retryAfter(e)) return cooldown.start(retryAfter(e));
+      alert(errorMessage(e));
+    },
   });
 
   // 410이면 화면의 업무 정보를 지우고 열람 종료로 바꿉니다. 링크 없이 들어오면 처음 화면에서 안내합니다.
@@ -36,10 +42,11 @@ export default function TaskInfoScreen() {
     <Screen
       footer={
         <>
+          {cooldown.left > 0 && <p className="mb-2 font-medium text-[12px] text-reject-text text-center">{waitText(cooldown.left)}</p>}
           {!completed && (
             <Button
               title="완료로 표시"
-              disabled={!data || record.isPending}
+              disabled={!data || record.isPending || cooldown.left > 0}
               onClick={() => record.mutate({ type: 'COMPLETE', ...(note.trim() && { note: note.trim() }) })}
             />
           )}
@@ -95,7 +102,7 @@ export default function TaskInfoScreen() {
             title="진행 저장"
             variant="outline"
             className="mt-2"
-            disabled={!note.trim() || record.isPending}
+            disabled={!note.trim() || record.isPending || cooldown.left > 0}
             onClick={() => record.mutate({ type: 'NOTE', note: note.trim() })}
           />
         </>

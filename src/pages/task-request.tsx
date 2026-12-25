@@ -2,13 +2,14 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
-import { errorMessage } from '@/api/client';
+import { errorMessage, retryAfter } from '@/api/client';
 import { guest, hasGuestToken, setGuestToken } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
+import { useCooldown, waitText } from '@/lib/use-cooldown';
 
 import { isAccessEnded, useGuestRequest } from './guest';
 
@@ -26,14 +27,23 @@ export default function TaskRequestScreen() {
   useState(takeTokenFromHash); // 첫 렌더 전에 한 번만
   const navigate = useNavigate();
   const request = useGuestRequest();
+  const cooldown = useCooldown();
   const decide = useMutation({
     mutationFn: guest.decide,
     meta: { silent: true },
     onSuccess: ({ status }) =>
       navigate(status === 'ACCEPTED' ? '/guest/request/work' : '/guest/request/rejected', { replace: true }),
-    onError: (e) => (isAccessEnded(e) ? navigate('/guest/request/expired', { replace: true }) : alert(errorMessage(e))),
+    onError: (e) => {
+      if (isAccessEnded(e)) return navigate('/guest/request/expired', { replace: true });
+      if (retryAfter(e)) return cooldown.start(retryAfter(e));
+      alert(errorMessage(e));
+    },
   });
 
+  // 429는 링크 오류가 아니라 잠깐 막힌 것이라 남은 시간을 보여주고 다시 조회하게 합니다.
+  if (request.isError && retryAfter(request.error)) {
+    return <RetryWait key={request.errorUpdatedAt} seconds={retryAfter(request.error)} onRetry={() => request.refetch()} />;
+  }
   // 링크 없이 들어왔거나(새로고침 포함) 링크가 잘못됐으면 회원 로그인으로 보내지 않고 문자 링크를 다시 열도록 안내합니다.
   if (!hasGuestToken() || (request.isError && !isAccessEnded(request.error))) {
     return (
@@ -55,8 +65,9 @@ export default function TaskRequestScreen() {
       decor="top"
       footer={
         <div className="gap-2">
-          <Button title="수락하기" disabled={decide.isPending} onClick={() => decide.mutate('ACCEPT')} />
-          <Button title="거절하기" variant="outline" disabled={decide.isPending} onClick={() => decide.mutate('REJECT')} />
+          {cooldown.left > 0 && <p className="mb-2 font-medium text-[12px] text-reject-text text-center">{waitText(cooldown.left)}</p>}
+          <Button title="수락하기" disabled={decide.isPending || cooldown.left > 0} onClick={() => decide.mutate('ACCEPT')} />
+          <Button title="거절하기" variant="outline" disabled={decide.isPending || cooldown.left > 0} onClick={() => decide.mutate('REJECT')} />
           <p className="font-normal text-[14px] leading-[17px] text-slate text-center">거절하면 {owner}님 앱에 알림이 가요.</p>
         </div>
       }
@@ -77,6 +88,16 @@ export default function TaskRequestScreen() {
       <p className="mt-[9px] font-normal text-[15px] leading-[18px] text-mute-green">
         {owner}님의 {task}을 맡으시겠어요?{'\n'}수락하면 업무에 필요한 정보가 열려요.
       </p>
+    </Screen>
+  );
+}
+
+function RetryWait({ seconds, onRetry }: { seconds: number; onRetry: () => void }) {
+  const { left } = useCooldown(seconds);
+  return (
+    <Screen decor contentClassName="items-center" footer={<Button title="다시 시도" disabled={left > 0} onClick={onRetry} />}>
+      <p className={cn(text.pageTitle, 'mt-[169px] text-center')}>잠시 후 다시 열어주세요</p>
+      <p className={cn(text.pageSubtitle, 'mt-2 text-center')}>{left > 0 ? waitText(left) : '이제 다시 시도할 수 있어요.'}</p>
     </Screen>
   );
 }
