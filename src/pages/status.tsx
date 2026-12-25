@@ -30,10 +30,14 @@ export default function StatusScreen() {
   const me = useQuery({ queryKey: ['me'], queryFn: auth.me }).data?.name ?? '';
   const list = useQuery({ queryKey: ['handovers'], queryFn: handovers.list }).data;
   const id = useSearchParams()[0].get('id') || list?.items.find((h) => h.status === 'ACTIVE')?.handoverId;
-  const handover = useQuery({ queryKey: ['handover', id], queryFn: () => handovers.get(id!), enabled: !!id }).data;
-  const owner = handover?.ownerName ?? '';
-
   const end = useMutation({ mutationFn: () => handovers.end(id!), onSuccess: () => navigate('/handover-done', { replace: true }) });
+  // 종료한 뒤에는 상세를 다시 부르지 않습니다 (대리인은 403, 명세 HAND-05).
+  const handover = useQuery({
+    queryKey: ['handover', id],
+    queryFn: () => handovers.get(id!),
+    enabled: !!id && end.isIdle,
+  }).data;
+  const owner = handover?.ownerName ?? '';
 
   if (list && !id) {
     return (

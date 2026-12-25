@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { tasks, type Category } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
-import { digits } from '@/components/PhoneVerify';
+import { digits, formatPhone } from '@/components/PhoneVerify';
 import { Screen } from '@/components/Screen';
 import { TaskSelector } from '@/components/TaskSelector';
 import { TextField } from '@/components/TextField';
@@ -34,7 +34,7 @@ export default function TaskAssigneeScreen() {
   const [phoneInput, setPhone] = useState<string | null>(null);
   const title = titleInput ?? saved?.title ?? '고양이 돌봄';
   const assigneeName = nameInput ?? saved?.assigneeName ?? '';
-  const phone = phoneInput ?? saved?.assigneePhone ?? '';
+  const phone = phoneInput ?? formatPhone(saved?.assigneePhone ?? '');
 
   const next = () =>
     navigate(taskId ? `/task-share?taskId=${taskId}` : '/task-share', {
@@ -78,7 +78,7 @@ export default function TaskAssigneeScreen() {
           placeholder="010-1004-8282"
           type="tel"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(formatPhone(e.target.value))}
         />
       </div>
       <div className="h-13 mt-2 items-center justify-center rounded-2xl bg-mint-pale">

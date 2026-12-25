@@ -33,7 +33,7 @@ type ApiError = { code?: string; message?: string };
 export const errorCode = (e: unknown) => (axios.isAxiosError<ApiError>(e) ? e.response?.data?.code : undefined);
 
 /** 429면 기다릴 초(Retry-After), 아니면 0.
- * ponytail: 백엔드가 CORS로 Retry-After를 노출(Access-Control-Expose-Headers)하지 않으면 못 읽어서 30초로 둡니다. */
+ * 백엔드가 CORS로 Retry-After를 노출합니다. 혹시 헤더가 없으면 30초로 둡니다. */
 export const retryAfter = (e: unknown) =>
   axios.isAxiosError(e) && e.response?.status === 429 ? Number(e.response.headers['retry-after']) || 30 : 0;
 

@@ -6,7 +6,7 @@ import { delegations, type Relationship } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { Dropdown } from '@/components/Dropdown';
 import { BackButton } from '@/components/Header';
-import { digits } from '@/components/PhoneVerify';
+import { digits, formatPhone } from '@/components/PhoneVerify';
 import { Popup } from '@/components/Popup';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
@@ -77,7 +77,7 @@ export default function ProxyDesignateScreen() {
           type="tel"
           autoComplete="tel"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(formatPhone(e.target.value))}
         />
         <Dropdown label="나와의 관계(선택)" options={Object.keys(RELATIONS)} value={relation} onChange={setRelation} />
       </div>
