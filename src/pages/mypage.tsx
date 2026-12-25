@@ -90,6 +90,7 @@ export default function MyPageScreen() {
             icon: '/icons/user-profile.png',
             title: '내 정보 관리',
             description: '이름, 휴대폰 번호, 비밀번호 변경',
+            onClick: () => navigate('/account'),
           },
           {
             icon: '/icons/siren.png',
@@ -141,7 +142,7 @@ export default function MyPageScreen() {
       <div className="gap-2">
         <ActionRow icon="/icons/terms.png" title="이용약관 및 개인정보 처리방침" />
         <ActionRow icon="/icons/logout.png" title="로그아웃" onClick={() => logout.mutate()} />
-        <ActionRow icon="/icons/person-delete.png" title="회원 탈퇴" danger />
+        <ActionRow icon="/icons/person-delete.png" title="회원 탈퇴" danger onClick={() => navigate('/account?mode=withdraw')} />
       </div>
     </Screen>
   );

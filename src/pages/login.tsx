@@ -63,8 +63,13 @@ export default function LoginScreen() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
-      {/* TODO: 비밀번호 찾기 화면이 디자인에 나오면 연결 */}
-      <p className="mt-2 self-end font-medium text-[12px] text-deep-green underline">비밀번호 찾기</p>
+      <button
+        type="button"
+        onClick={() => navigate('/password-reset')}
+        className="mt-2 self-end font-medium text-[12px] text-deep-green underline"
+      >
+        비밀번호 찾기
+      </button>
     </Screen>
   );
 }

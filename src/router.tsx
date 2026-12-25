@@ -3,12 +3,14 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { TabBar } from '@/components/TabBar';
 import EmergencyTransfer from '@/pages/emergency-transfer';
 import AccessLogs from '@/pages/access-logs';
+import Account from '@/pages/account';
 import HandoverDone from '@/pages/handover-done';
 import KakaoCallback from '@/pages/kakao-callback';
 import Home from '@/pages/home';
 import LifeInfo from '@/pages/life-info';
 import Login from '@/pages/login';
 import MyPage from '@/pages/mypage';
+import PasswordReset from '@/pages/password-reset';
 import Notifications from '@/pages/notifications';
 import ProxyConnect from '@/pages/proxy-connect';
 import ProxyDesignate from '@/pages/proxy-designate';
@@ -56,6 +58,7 @@ export const router = createBrowserRouter([
       { path: '/start', element: <Start /> },
       { path: '/login', element: <Login /> },
       { path: '/signup', element: <Signup /> },
+      { path: '/password-reset', element: <PasswordReset /> },
       // 카카오 동의 후 돌아오는 주소 (백엔드 명세 v0.4 제안)
       { path: '/auth/kakao/callback', element: <KakaoCallback /> },
 
@@ -68,6 +71,7 @@ export const router = createBrowserRouter([
       { path: '/setup-complete', element: <SetupComplete /> },
       { path: '/proxy-designate', element: <ProxyDesignate /> },
       { path: '/handover-done', element: <HandoverDone /> },
+      { path: '/account', element: <Account /> },
 
       // 대리인
       { path: '/proxy-verify', element: <ProxyVerify /> },

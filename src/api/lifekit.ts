@@ -3,7 +3,7 @@
 import { api } from './client';
 
 export type Category = 'PET' | 'HOME' | 'BILL' | 'OTHER';
-export type Purpose = 'SIGNUP' | 'DELEGATE_AUTH' | 'DELEGATION_CONFIRM';
+export type Purpose = 'SIGNUP' | 'DELEGATE_AUTH' | 'DELEGATION_CONFIRM' | 'PASSWORD_RESET' | 'PHONE_CHANGE';
 export type Relationship = 'FAMILY' | 'FRIEND' | 'NEIGHBOR' | 'ACQUAINTANCE' | 'OTHER';
 export type DelegationStatus = 'PENDING' | 'PENDING_VERIFICATION' | 'ACTIVE' | 'REJECTED' | 'REVOKED';
 export type RequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'IN_PROGRESS' | 'COMPLETED' | 'EXPIRED' | 'REVOKED';
@@ -139,6 +139,15 @@ export const auth = {
     postWithCookie<Session | { signupToken: string; expiresAt: string }>('/auth/kakao/exchange', body),
   kakaoSignup: (body: { signupToken: string; name: string; proofToken: string; termsAccepted: true; privacyAccepted: true }) =>
     post<Session>('/auth/kakao/signup', body),
+};
+
+// 회원 관리 (비밀번호가 있는 일반 회원만). 성공하면 서버가 모든 세션을 끊으니 다시 로그인합니다.
+export const account = {
+  resetPassword: (body: { proofToken: string; newPassword: string }) => post('/auth/password-reset', body),
+  changeName: (body: { currentPassword: string; name: string }) => put('/me', body),
+  changePhone: (body: { currentPassword: string; proofToken: string }) => put('/me/phone', body),
+  changePassword: (body: { currentPassword: string; newPassword: string }) => put('/me/password', body),
+  withdraw: (currentPassword: string) => api.delete<void>('/me', { data: { currentPassword } }).then(() => undefined),
 };
 
 export const lifeEntries = {
