@@ -3,7 +3,11 @@ import axios from 'axios';
 import { tokenStorage } from '@/lib/token-storage';
 
 // 백엔드를 직접 호출합니다(CORS). 주소는 환경변수 VITE_API_BASE_URL (.env, Vercel). 없으면 AWS 주소를 씁니다.
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || 'https://life-kit-api.duckdns.org/api/v1' });
+// 서버가 응답 없이 멈추면 버튼이 계속 잠겨 있지 않도록 15초에서 끊습니다.
+export const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://life-kit-api.duckdns.org/api/v1',
+  timeout: 15000,
+});
 
 // 회원 JWT를 붙입니다. 문자 링크 요청처럼 Authorization을 직접 넣은 요청은 그대로 둡니다.
 api.interceptors.request.use((config) => {
@@ -39,5 +43,9 @@ export const retryAfter = (e: unknown) =>
 
 /** 공통 오류 형식의 message (사용자 안내용) */
 export const errorMessage = (e: unknown) =>
-  (axios.isAxiosError<ApiError>(e) ? e.response?.data?.message : e instanceof Error && e.message) ||
+  (axios.isAxiosError<ApiError>(e)
+    ? e.response
+      ? e.response.data?.message
+      : '서버가 응답하지 않아요. 잠시 후 다시 시도해 주세요.'
+    : e instanceof Error && e.message) ||
   '요청을 처리하지 못했습니다.';
