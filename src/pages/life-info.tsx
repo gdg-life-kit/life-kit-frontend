@@ -96,6 +96,8 @@ export default function LifeInfoScreen() {
 function LifeInfoForm({ type }: { type: FormType }) {
   const form = FORMS[type];
   const { bind, save, ready } = useLifeForm(form.category);
+  // 피그마에서 계약·납부 화면만 첫 카드가 위로 붙고(모서리 12, 테두리 없는 입력칸) 두 카드 사이가 넓습니다.
+  const contract = type === 'contract';
 
   return (
     <Screen
@@ -110,7 +112,12 @@ function LifeInfoForm({ type }: { type: FormType }) {
       <p className={cn(text.pageTitle, 'mt-7')}>생활 정보 관리</p>
       <p className="mt-2 font-normal text-[15px] leading-[18px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
 
-      <div className="mt-8 px-4 pt-[18px] pb-5 border border-deep-green rounded-[18px] bg-mint">
+      <div
+        className={cn(
+          'px-4 pt-[18px] pb-5 border border-deep-green bg-mint',
+          contract ? 'mt-[18px] rounded-xl' : 'mt-8 rounded-[18px]',
+        )}
+      >
         <div className="flex-row items-center gap-[11px]">
           <p className="font-bold text-[20px] leading-[22px] text-ink">{form.title}</p>
           <img src="/icons/pencil-circle.png" alt="" className="size-5" />
@@ -118,12 +125,17 @@ function LifeInfoForm({ type }: { type: FormType }) {
         {form.fields.map((field, index) => (
           <label key={field.label} className={cn('mt-3 gap-1', index > 0 && 'mt-5')}>
             <span className="font-normal text-[16px] leading-[19px] text-[rgba(29,36,46,0.57)]">{field.label}</span>
-            <IconInput placeholder={field.placeholder} icon={field.icon} {...bind(field.label)} />
+            <IconInput
+              placeholder={field.placeholder}
+              icon={field.icon}
+              className={contract ? 'border-transparent' : undefined}
+              {...bind(field.label)}
+            />
           </label>
         ))}
       </div>
 
-      <div className="mt-5 px-4 pt-[25px] pb-[31px] border border-deep-green rounded-xl bg-mint">
+      <div className={cn('px-4 pt-[25px] pb-[31px] border border-deep-green rounded-xl bg-mint', contract ? 'mt-9' : 'mt-5')}>
         <p className="font-bold text-[20px] leading-[24px] text-title">{form.detailTitle}</p>
         <div className="mt-3 gap-6">
           {form.details.map((detail) => (
@@ -142,9 +154,9 @@ function LifeInfoForm({ type }: { type: FormType }) {
   );
 }
 
-function IconInput({ icon, ...rest }: InputHTMLAttributes<HTMLInputElement> & { icon?: string }) {
+function IconInput({ icon, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { icon?: string }) {
   return (
-    <div className="h-10 flex-row items-center pl-[11px] pr-[10px] border border-gray-200 rounded-[10px] bg-white">
+    <div className={cn('h-10 flex-row items-center pl-[11px] pr-[10px] border border-gray-200 rounded-[10px] bg-white', className)}>
       <input className="flex-1 min-w-0 h-full font-normal text-[12px] text-ink placeholder:text-slate" {...rest} />
       {icon && <img src={icon} alt="" className="size-6" />}
     </div>
@@ -152,7 +164,6 @@ function IconInput({ icon, ...rest }: InputHTMLAttributes<HTMLInputElement> & { 
 }
 
 // 피그마: 01-1 · 생활정보 등록 (반려동물 정보)
-// 저장 버튼은 디자인에 없어서 다른 등록 화면(01-2, 01-3)과 같은 하단 버튼으로 추가했습니다.
 function PetInfoScreen() {
   const { bind, save, ready } = useLifeForm('PET');
   // 연필을 누르면 카드 제목(= 반려동물 돌봄 업무 이름)을 바꿉니다. 예) 고양이 돌봄
@@ -163,8 +174,8 @@ function PetInfoScreen() {
     <Screen
       footer={
         <>
-          <p className="mb-2 font-normal text-[12px] text-slate text-center">정보는 이후에도 수정할 수 있어요.</p>
           <Button title="저장" disabled={!ready || save.isPending} onClick={() => save.mutate()} />
+          <p className="mt-2 font-normal text-[13px] text-slate text-center">정보는 이후에도 수정할 수 있어요.</p>
         </>
       }
     >
