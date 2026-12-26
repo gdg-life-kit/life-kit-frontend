@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
 import { errorMessage, retryAfter } from './api/client';
+import { waitText } from './lib/use-cooldown';
 import { router } from './router';
 
 import './index.css';
@@ -14,8 +15,11 @@ const queryClient: QueryClient = new QueryClient({
     onSettled: () => queryClient.invalidateQueries(),
     // ponytail: 오류 안내 디자인이 없어 서버 message를 alert로 보여줍니다. 화면에서 직접 처리하면 meta.silent.
     onError: (error, _vars, _ctx, mutation) => {
-      // 429는 각 화면이 남은 시간을 보여줍니다.
-      if (!mutation.meta?.silent && !retryAfter(error)) alert(errorMessage(error));
+      if (mutation.meta?.silent) return;
+      // 429: 남은 시간을 직접 세는 화면(meta.cooldown)은 그 화면에 맡기고, 나머지(로그인·인증요청 등)는 알림창으로 알려줍니다.
+      const wait = retryAfter(error);
+      if (wait && mutation.meta?.cooldown) return;
+      alert(wait ? waitText(wait) : errorMessage(error));
     },
   }),
   defaultOptions: {

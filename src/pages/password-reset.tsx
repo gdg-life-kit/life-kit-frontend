@@ -26,6 +26,7 @@ export default function PasswordResetScreen() {
   const reset = useMutation({
     mutationFn: async () => account.resetPassword({ proofToken: await verify.proof(), newPassword: password }),
     // 429는 전역 알림창이 띄우지 않아서 여기서 남은 시간을 보여줍니다.
+    meta: { cooldown: true },
     onError: (e) => retryAfter(e) && cooldown.start(retryAfter(e)),
     onSuccess: () => {
       alert('비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.');

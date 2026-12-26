@@ -40,6 +40,7 @@ export default function TransferScreen() {
   const send = useMutation({
     mutationFn: () => handovers.start(delegationId!, { settingsVersion: allowed!.settingsVersion, taskIds: selected }),
     onSuccess: ({ handoverId }) => navigate(`/status?id=${handoverId}`),
+    meta: { cooldown: true },
     onError: (e) => retryAfter(e) && cooldown.start(retryAfter(e)),
   });
 
