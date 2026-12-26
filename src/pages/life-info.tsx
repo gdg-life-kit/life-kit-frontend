@@ -96,7 +96,7 @@ export default function LifeInfoScreen() {
 function LifeInfoForm({ type }: { type: FormType }) {
   const form = FORMS[type];
   const { bind, save, ready } = useLifeForm(form.category);
-  // 피그마에서 계약·납부 화면만 첫 카드가 위로 붙고(모서리 12, 테두리 없는 입력칸) 두 카드 사이가 넓습니다.
+  // 피그마(283:1253)에서 계약·납부 화면만 제목·첫 카드 간격, 모서리(12), 입력칸(42px, 테두리 없음), 글자(14px)가 다릅니다.
   const contract = type === 'contract';
 
   return (
@@ -109,13 +109,15 @@ function LifeInfoForm({ type }: { type: FormType }) {
       }
     >
       <BackButton />
-      <p className={cn(text.pageTitle, 'mt-7')}>생활 정보 관리</p>
-      <p className="mt-2 font-normal text-[15px] leading-[18px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
+      <p className={cn(text.pageTitle, contract ? 'mt-[15px]' : 'mt-7')}>생활 정보 관리</p>
+      <p className={cn('font-normal text-[15px] leading-[18px] text-slate', contract ? 'mt-[13px]' : 'mt-2')}>
+        비상상황에 필요한 생활 정보를 미리 등록해주세요
+      </p>
 
       <div
         className={cn(
-          'px-4 pt-[18px] pb-5 border border-deep-green bg-mint',
-          contract ? 'mt-[18px] rounded-xl' : 'mt-8 rounded-[18px]',
+          'border border-deep-green bg-mint',
+          contract ? 'mt-3 mx-0.5 px-[18px] pt-3 pb-4 rounded-xl' : 'mt-8 px-4 pt-[18px] pb-5 rounded-[18px]',
         )}
       >
         <div className="flex-row items-center gap-[11px]">
@@ -123,19 +125,29 @@ function LifeInfoForm({ type }: { type: FormType }) {
           <img src="/icons/pencil-circle.png" alt="" className="size-5" />
         </div>
         {form.fields.map((field, index) => (
-          <label key={field.label} className={cn('mt-3 gap-1', index > 0 && 'mt-5')}>
-            <span className="font-normal text-[16px] leading-[19px] text-[rgba(29,36,46,0.57)]">{field.label}</span>
+          <label
+            key={field.label}
+            className={cn(contract ? 'gap-2' : 'gap-1', index === 0 ? (contract ? 'mt-[18px]' : 'mt-3') : contract ? 'mt-4' : 'mt-5')}
+          >
+            <span
+              className={cn(
+                'font-normal text-[rgba(29,36,46,0.57)]',
+                contract ? 'text-[14px] leading-[17px]' : 'text-[16px] leading-[19px]',
+              )}
+            >
+              {field.label}
+            </span>
             <IconInput
               placeholder={field.placeholder}
               icon={field.icon}
-              className={contract ? 'border-transparent' : undefined}
+              className={contract ? 'h-[42px] border-transparent' : undefined}
               {...bind(field.label)}
             />
           </label>
         ))}
       </div>
 
-      <div className={cn('px-4 pt-[25px] pb-[31px] border border-deep-green rounded-xl bg-mint', contract ? 'mt-9' : 'mt-5')}>
+      <div className={cn('px-4 pt-[25px] pb-[31px] border border-deep-green rounded-xl bg-mint', contract ? 'mt-12' : 'mt-5')}>
         <p className="font-bold text-[20px] leading-[24px] text-title">{form.detailTitle}</p>
         <div className="mt-3 gap-6">
           {form.details.map((detail) => (
@@ -163,10 +175,10 @@ function IconInput({ icon, className, ...rest }: InputHTMLAttributes<HTMLInputEl
   );
 }
 
-// 피그마: 01-1 · 생활정보 등록 (반려동물 정보)
+// 피그마: 01-1 · 생활정보 등록 (반려동물 정보, 144:2402). 돌봄 및 관리 정보 카드는 피그마에서도 흰색입니다.
 function PetInfoScreen() {
   const { bind, save, ready } = useLifeForm('PET');
-  // 연필을 누르면 카드 제목(= 반려동물 돌봄 업무 이름)을 바꿉니다. 예) 고양이 돌봄
+  // 카드 제목은 피그마대로 "반려동물 정보"로 고정하고, 연필로 반려동물 돌봄 업무 이름을 바꿉니다. 예) 고양이 돌봄
   const [petTask, setPetTask] = useState(getPetTaskName);
   const [renaming, setRenaming] = useState(false);
 
@@ -175,43 +187,42 @@ function PetInfoScreen() {
       footer={
         <>
           <Button title="저장" disabled={!ready || save.isPending} onClick={() => save.mutate()} />
-          <p className="mt-2 font-normal text-[13px] text-slate text-center">정보는 이후에도 수정할 수 있어요.</p>
+          <p className="mt-1 font-normal text-[12px] text-slate text-center">정보는 이후에도 수정할 수 있어요.</p>
         </>
       }
     >
       <BackButton />
-      <p className={cn(text.pageTitle, 'mt-7')}>생활 정보 등록</p>
-      <p className="mt-[15px] font-normal text-[16px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
+      <p className={cn(text.pageTitle, 'mt-[18px]')}>생활 정보 관리</p>
+      <p className="mt-2 font-normal text-[16px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
 
-      <div className="mt-10 px-[18px] pt-3 pb-[23px] border border-deep-green rounded-[18px] bg-mint">
+      <div className="mt-3 px-[18px] pt-3 pb-[23px] border border-deep-green rounded-[18px] bg-mint">
         <div className="flex-row items-center gap-[5px]">
-          {renaming ? (
-            <input
-              autoFocus
-              aria-label="업무 이름"
-              maxLength={50}
-              defaultValue={petTask}
-              className={cn(text.sectionTitle, 'min-w-0 flex-1 h-8 px-2 rounded-lg bg-white')}
-              onBlur={(e) => {
-                setPetTask(savePetTaskName(e.target.value));
-                setRenaming(false);
-              }}
-              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            />
-          ) : (
-            <p className={text.sectionTitle}>{petTask}</p>
-          )}
-          {!renaming && (
-            <button type="button" aria-label="업무 이름 바꾸기" onClick={() => setRenaming(true)}>
-              <img src="/icons/pencil.png" alt="" className="size-6" />
-            </button>
-          )}
+          <p className={text.sectionTitle}>반려동물 정보</p>
+          <button type="button" aria-label="업무 이름 바꾸기" onClick={() => setRenaming(true)}>
+            <img src="/icons/pencil.png" alt="" className="size-6" />
+          </button>
         </div>
+        {renaming ? (
+          <input
+            autoFocus
+            aria-label="업무 이름"
+            maxLength={50}
+            defaultValue={petTask}
+            className="mt-1 h-7 px-2 rounded-lg bg-white font-medium text-[12px] text-ink"
+            onBlur={(e) => {
+              setPetTask(savePetTaskName(e.target.value));
+              setRenaming(false);
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          />
+        ) : (
+          <p className="mt-1 font-medium text-[12px] leading-[14px] text-mute-green">업무 이름 · {petTask}</p>
+        )}
         <PetField label="반려동물 이름" placeholder="예 ) 보리" {...bind('반려동물 이름')} />
         <PetField label="종 및 특이사항" placeholder="예 ) 말티즈 • 심장이 약해요" {...bind('종 및 특이사항')} />
       </div>
 
-      <div className="mt-[15px] px-[10px] pt-[13px] pb-6 rounded-[18px] bg-white">
+      <div className="mt-2 mr-1 px-[10px] pt-[13px] pb-[22px] rounded-[18px] bg-white">
         <p className={text.sectionTitle}>돌봄 및 관리 정보</p>
         <div className="mt-[14px] gap-3">
           <TextField
