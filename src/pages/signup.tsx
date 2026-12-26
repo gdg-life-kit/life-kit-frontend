@@ -101,7 +101,17 @@ export default function SignupScreen() {
         )}
       </div>
 
-      {!signupToken && <SocialAuth className="mt-6" />}
+      {signupToken ? (
+        <button
+          type="button"
+          className="mt-6 self-start font-medium text-[14px] text-deep-green underline"
+          onClick={() => navigate('/kakao-link', { state: { signupToken } })}
+        >
+          이미 일반 회원이에요 · 기존 계정에 연결하기
+        </button>
+      ) : (
+        <SocialAuth className="mt-6" />
+      )}
 
       <div className="mt-11 flex-row items-center gap-[13px]">
         <SquareCheckBox label="전체 동의" checked={allAgreed} onClick={() => setAgreed(allAgreed ? [] : TERMS)} />

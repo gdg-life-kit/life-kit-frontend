@@ -6,6 +6,7 @@ import AccessLogs from '@/pages/access-logs';
 import Account from '@/pages/account';
 import HandoverDone from '@/pages/handover-done';
 import KakaoCallback from '@/pages/kakao-callback';
+import KakaoLink from '@/pages/kakao-link';
 import Home from '@/pages/home';
 import LifeInfo from '@/pages/life-info';
 import Login from '@/pages/login';
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
       { path: '/password-reset', element: <PasswordReset /> },
       // 카카오 동의 후 돌아오는 주소 (백엔드 명세 v0.4 제안)
       { path: '/auth/kakao/callback', element: <KakaoCallback /> },
+      { path: '/kakao-link', element: <KakaoLink /> },
 
       // 일반 회원
       { path: '/life-info', element: <LifeInfo /> },

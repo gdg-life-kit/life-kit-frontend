@@ -3,7 +3,7 @@
 import { api } from './client';
 
 export type Category = 'PET' | 'HOME' | 'BILL' | 'OTHER';
-export type Purpose = 'SIGNUP' | 'DELEGATE_AUTH' | 'DELEGATION_CONFIRM' | 'PASSWORD_RESET' | 'PHONE_CHANGE';
+export type Purpose = 'SIGNUP' | 'DELEGATE_AUTH' | 'DELEGATION_CONFIRM' | 'PASSWORD_RESET' | 'PHONE_CHANGE' | 'KAKAO_LINK';
 export type Relationship = 'FAMILY' | 'FRIEND' | 'NEIGHBOR' | 'ACQUAINTANCE' | 'OTHER';
 export type DelegationStatus = 'PENDING' | 'PENDING_VERIFICATION' | 'ACTIVE' | 'REJECTED' | 'REVOKED';
 export type RequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'IN_PROGRESS' | 'COMPLETED' | 'EXPIRED' | 'REVOKED';
@@ -141,6 +141,9 @@ export const auth = {
     postWithCookie<Session | { signupToken: string; expiresAt: string }>('/auth/kakao/exchange', body),
   kakaoSignup: (body: { signupToken: string; name: string; proofToken: string; termsAccepted: true; privacyAccepted: true }) =>
     post<Session>('/auth/kakao/signup', body),
+  // 기존 일반 회원에 카카오 연결. 이후 비밀번호·카카오 로그인 모두 됩니다.
+  kakaoLink: (body: { signupToken: string; proofToken: string; password: string; consent: true }) =>
+    post<Session>('/auth/kakao/link', body),
 };
 
 // 회원 관리 (비밀번호가 있는 일반 회원만). 성공하면 서버가 모든 세션을 끊으니 다시 로그인합니다.
