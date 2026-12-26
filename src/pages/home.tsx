@@ -18,6 +18,8 @@ export default function HomeScreen() {
   const lifeDone = !!home?.lifeInfoReady;
   const taskDone = taskCount > 0;
   const doneCount = +lifeDone + +taskDone;
+  // 인계 가능 여부는 서버의 emergencyReady로만 판단합니다 (생활 정보 + 승인된 대리인 + 허용된 업무).
+  const ready = !!home?.emergencyReady;
   const active = home?.activeHandoverIds ?? [];
 
   return (
@@ -41,10 +43,10 @@ export default function HomeScreen() {
       <div className="mt-6 pl-[18px] pr-[15px] pt-[19px] pb-5 rounded-xl bg-white">
         <div className="flex-row items-center justify-between">
           <p className="font-bold text-[20px] text-ink">준비 상태</p>
-          <p className="font-semibold text-[16px] text-deep-green">{doneCount} / 2 완료</p>
+          <p className="font-semibold text-[16px] text-deep-green">{ready ? '인계 준비 완료' : `${doneCount} / 2 완료`}</p>
         </div>
         <div className="h-2 mt-2 rounded-full bg-leaf-track overflow-hidden">
-          <div className="h-full rounded-full bg-leaf" style={{ width: `${(doneCount / 2) * 100}%` }} />
+          <div className="h-full rounded-full bg-leaf" style={{ width: `${ready ? 100 : (doneCount / 2) * 100}%` }} />
         </div>
 
         <ReadyRow
@@ -63,6 +65,15 @@ export default function HomeScreen() {
           action="지정하기"
           onClick={() => navigate('/task-assignee')}
         />
+        {home && !ready && doneCount === 2 && (
+          <button
+            type="button"
+            onClick={() => navigate('/emergency-transfer')}
+            className="mt-3 self-start font-medium text-[12px] text-slate underline"
+          >
+            대리인 연결과 업무별 요청 허용을 확인해 주세요
+          </button>
+        )}
       </div>
 
       <div className="mt-6">

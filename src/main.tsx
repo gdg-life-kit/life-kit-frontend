@@ -26,6 +26,10 @@ const queryClient: QueryClient = new QueryClient({
   },
 });
 
+// 대리인 연결·업무 권한은 다른 기기(대리인)에서도 바뀌어서, 화면 진입·앱 복귀 때마다 다시 받습니다.
+queryClient.setQueryDefaults(['tasks'], { staleTime: 0 });
+queryClient.setQueryDefaults(['home'], { staleTime: 0 });
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

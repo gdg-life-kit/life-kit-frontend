@@ -40,6 +40,8 @@ export type Task = {
   shareEndDate: string | null;
 };
 export type TaskInput = Omit<Task, 'taskId'>;
+/** TASK-01의 활성 대리인 연결. 연결 전이나 해제 후에는 null */
+export type ActiveDelegation = { delegationId: string; delegateName: string; settingsVersion: number; unallowedTaskCount: number };
 export type AllowedTasks = {
   ownerName: string;
   delegationId: string;
@@ -167,10 +169,16 @@ export const delegations = {
 };
 
 export const tasks = {
-  list: () => get<Items<Task>>('/me/tasks'),
+  list: () => get<Items<Task> & { activeDelegation: ActiveDelegation | null }>('/me/tasks'),
   create: (body: TaskInput) => post<Task>('/me/tasks', body),
   update: ({ taskId, ...body }: Task) => put<Task>(`/me/tasks/${taskId}`, body),
   remove: (taskId: string) => del(`/me/tasks/${taskId}`),
+  // 기존 업무의 대리 허용만 바꿉니다. 설정 버전은 연결 전체가 함께 씁니다.
+  setPermission: (taskId: string, body: { delegationId: string; settingsVersion: number; allowDelegate: boolean }) =>
+    put<{ taskId: string; delegationId: string; settingsVersion: number; allowDelegate: boolean }>(
+      `/me/tasks/${taskId}/delegate-permission`,
+      body,
+    ),
 };
 
 export const handovers = {

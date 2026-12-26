@@ -2,11 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { auth, lifeEntries, tasks, type TaskInput } from '@/api/lifekit';
+import { lifeEntries, tasks, type TaskInput } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { CheckBox } from '@/components/CheckBox';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
+import { Switch } from '@/components/Switch';
 import { toApiDate, toInputDate } from '@/lib/date';
 
 type Draft = Omit<TaskInput, 'sharedEntryIds' | 'allowDelegate' | 'shareEndDate'>;
@@ -18,9 +19,12 @@ export default function TaskShareScreen() {
   const navigate = useNavigate();
   const taskId = useSearchParams()[0].get('taskId');
   const draft: Draft | undefined = useLocation().state?.draft;
-  const saved = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items.find((t) => t.taskId === taskId);
+  const taskList = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data;
+  const saved = taskList?.items.find((t) => t.taskId === taskId);
+  const connected = taskList?.activeDelegation;
+  // 새 업무의 대리 허용은 꺼진 채로 시작해 사용자가 직접 켭니다 (기존 업무는 비상 인계 설정의 스위치로 바꿉니다).
+  const [allowDelegate, setAllowDelegate] = useState(false);
   const entries = useQuery({ queryKey: ['life-entries'], queryFn: lifeEntries.list }).data?.items ?? [];
-  const home = useQuery({ queryKey: ['home'], queryFn: auth.home }).data;
   const task = draft ?? saved;
 
   // 업무와 같은 분류의 생활 정보만 보여줍니다. 없으면 전체를 보여주되 개인정보라서 미리 고르지 않습니다.
@@ -38,10 +42,10 @@ export default function TaskShareScreen() {
   const save = useMutation({
     mutationFn: () => {
       const setting = { sharedEntryIds: checkedIds, shareEndDate: toApiDate(endDateText) };
-      // 수정은 기존 대리 허용 값을 그대로 둡니다. 새 업무는 승인된 대리인이 있을 때만 허용합니다.
+      // 수정은 최신 목록의 대리 허용 값을 그대로 둡니다. 새 업무는 연결된 대리인이 있고 사용자가 켰을 때만 허용합니다.
       return saved
         ? tasks.update({ ...saved, ...draft, ...setting })
-        : tasks.create({ ...draft!, ...setting, allowDelegate: !!home?.delegateConnected });
+        : tasks.create({ ...draft!, ...setting, allowDelegate: !!connected && allowDelegate });
     },
     onSuccess: () => navigate('/setup-complete', { replace: true }),
   });
@@ -104,6 +108,12 @@ export default function TaskShareScreen() {
           <img src="/icons/calendar.png" alt="" className="size-6" />
         </div>
       </div>
+      {!saved && connected && (
+        <div className="mt-4 flex-row items-center justify-between px-[18px] py-3 border border-sand rounded-xl bg-white">
+          <p className="font-bold text-[16px] text-deep-green">{connected.delegateName}님에게 요청 허용</p>
+          <Switch label="대리인에게 요청 허용" value={allowDelegate} onChange={setAllowDelegate} />
+        </div>
+      )}
       <p className="mt-4 font-normal text-[12px] text-mute-green">공유 기한이 7일 남으면 앱으로 알려드려요.</p>
     </Screen>
   );

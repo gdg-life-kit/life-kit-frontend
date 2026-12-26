@@ -5,6 +5,7 @@ import { delegations, tasks } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
+import { Switch } from '@/components/Switch';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 
@@ -18,7 +19,15 @@ export default function EmergencyTransferScreen() {
   const proxy = useQuery({ queryKey: ['delegations'], queryFn: delegations.list }).data?.items.find(
     (d) => d.direction === 'SENT' && d.status in STATUS,
   );
-  const requests = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items ?? [];
+  const taskList = useQuery({ queryKey: ['tasks'], queryFn: tasks.list });
+  const requests = taskList.data?.items ?? [];
+  const connected = taskList.data?.activeDelegation;
+  // 업무별 대리 허용. 버전을 연결 전체가 같이 쓰므로 저장 중·재조회 중에는 모든 스위치를 잠급니다.
+  // 409(설정 변경 등)는 전역 알림창이 서버 안내를 보여주고, 전역 onSettled가 목록·홈을 다시 불러옵니다. 자동 재시도는 하지 않습니다.
+  const permission = useMutation({
+    mutationFn: ({ taskId, allowDelegate }: { taskId: string; allowDelegate: boolean }) =>
+      tasks.setPermission(taskId, { delegationId: connected!.delegationId, settingsVersion: connected!.settingsVersion, allowDelegate }),
+  });
   // DEL-04 · TASK-04: 되돌릴 수 없어서 한 번 묻습니다. 목록은 전역 onSettled가 다시 불러옵니다.
   const revoke = useMutation({ mutationFn: delegations.revoke });
   const removeTask = useMutation({ mutationFn: tasks.remove });
@@ -69,39 +78,55 @@ export default function EmergencyTransferScreen() {
       )}
 
       <p className="mt-12 font-bold text-[19px] text-title">대리 요청 업무</p>
+      {/* 기존 업무는 대리인 연결 후에도 자동으로 허용되지 않습니다. */}
+      {!!connected?.unallowedTaskCount && (
+        <p className="mt-2 font-medium text-[12px] text-warning-text">
+          대리인이 요청할 수 없는 업무가 {connected.unallowedTaskCount}개 있어요. 업무별 권한을 확인해 주세요.
+        </p>
+      )}
       <div className="mt-2 gap-5">
         {requests.map((request) => (
-          <div
-            key={request.taskId}
-            className="h-20 flex-row justify-between pl-4 pr-2 pt-[14px] border border-gray-200 rounded-xl bg-white"
-          >
-            <div className="gap-2">
-              <p className="font-bold text-[16px] text-title">{request.title}</p>
-              <div className="flex-row gap-3 font-medium text-[12px] text-gray-500">
-                <button type="button" onClick={() => navigate(`/task-assignee?taskId=${request.taskId}`)}>
-                  수정
-                </button>
+          <div key={request.taskId} className="border border-gray-200 rounded-xl bg-white">
+            <div className="h-20 flex-row justify-between pl-4 pr-2 pt-[14px]">
+              <div className="gap-2">
+                <p className="font-bold text-[16px] text-title">{request.title}</p>
+                <div className="flex-row gap-3 font-medium text-[12px] text-gray-500">
+                  <button type="button" onClick={() => navigate(`/task-assignee?taskId=${request.taskId}`)}>
+                    수정
+                  </button>
+                  <button
+                    type="button"
+                    disabled={removeTask.isPending}
+                    onClick={() => ask(`'${request.title}' 업무를 삭제할까요?`, () => removeTask.mutate(request.taskId))}
+                  >
+                    삭제
+                  </button>
+                </div>
+              </div>
+              <div className="items-end gap-2">
+                <div className="h-6 justify-center px-[11px] rounded-full bg-mint-light">
+                  <p className="font-medium text-[12px] text-mute-green">담당자: {request.assigneeName}</p>
+                </div>
                 <button
                   type="button"
-                  disabled={removeTask.isPending}
-                  onClick={() => ask(`'${request.title}' 업무를 삭제할까요?`, () => removeTask.mutate(request.taskId))}
+                  onClick={() => navigate(`/task-share?taskId=${request.taskId}`)}
+                  className="font-bold text-[14px] text-slate"
                 >
-                  삭제
+                  공유할 정보 설정 →
                 </button>
               </div>
             </div>
-            <div className="items-end gap-2">
-              <div className="h-6 justify-center px-[11px] rounded-full bg-mint-light">
-                <p className="font-medium text-[12px] text-mute-green">담당자: {request.assigneeName}</p>
+            {connected && (
+              <div className="flex-row items-center justify-between px-4 py-[10px] border-t border-gray-200">
+                <p className="font-medium text-[12px] text-gray-600">{connected.delegateName}님에게 요청 허용</p>
+                <Switch
+                  label={`${request.title} 대리인에게 요청 허용`}
+                  value={request.allowDelegate}
+                  disabled={permission.isPending || taskList.isFetching}
+                  onChange={(allowDelegate) => permission.mutate({ taskId: request.taskId, allowDelegate })}
+                />
               </div>
-              <button
-                type="button"
-                onClick={() => navigate(`/task-share?taskId=${request.taskId}`)}
-                className="font-bold text-[14px] text-slate"
-              >
-                공유할 정보 설정 →
-              </button>
-            </div>
+            )}
           </div>
         ))}
 
