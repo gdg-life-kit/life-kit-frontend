@@ -32,7 +32,7 @@ public/           아이콘, 이미지, 폰트
 
 브라우저가 백엔드를 직접 호출합니다 (CORS 허용: `http://localhost:5173`, 배포 주소).
 주소는 환경변수 `VITE_API_BASE_URL`로 정합니다. 로컬은 `.env.example`을 `.env`로 복사하고, Vercel은 프로젝트 환경변수에 같은 이름으로 넣은 뒤 다시 배포합니다.
-지금은 임시 연동 서버이고, AWS 배포가 끝나면 `https://life-kit-api.duckdns.org/api/v1`로 값만 바꿉니다.
+지금 주소는 AWS 개발 서버 `https://life-kit-api.duckdns.org/api/v1`입니다 (Swagger: `/swagger-ui/index.html`).
 
 화면 주소 중 문자 링크(`/guest/request#token=…`)와 카카오 콜백(`/auth/kakao/callback`)은 백엔드 명세에 맞춘 주소라 바꾸지 마세요.
 
