@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 
-import { auth, notifications, type NotificationSettings } from '@/api/lifekit';
+import { auth, notifications } from '@/api/lifekit';
 import { AppHeader } from '@/components/Header';
 import { MenuCard } from '@/components/MenuCard';
 import { Screen } from '@/components/Screen';
@@ -19,9 +19,9 @@ export default function MyPageScreen() {
     queryFn: notifications.settings,
     staleTime: 0,
   });
-  // PUT은 두 값을 함께 교체한다. 저장과 재조회가 끝날 때까지 두 스위치를 잠근다.
+  // 피그마는 "알림 설정" 스위치 하나라서 두 값(인계·공유 기한)을 함께 켜고 끕니다. 저장과 재조회 중에는 잠급니다.
   const save = useMutation({ mutationFn: notifications.saveSettings });
-  function settingSwitch(key: keyof NotificationSettings, label: string) {
+  function settingSwitch(label: string) {
     const current = settings.data;
     if (settings.isError) {
       return (
@@ -35,9 +35,9 @@ export default function MyPageScreen() {
     return (
       <Switch
         label={label}
-        value={current[key]}
+        value={current.handoverEnabled && current.expiryEnabled}
         disabled={save.isPending || settings.isFetching}
-        onChange={(value) => save.mutate({ ...current, [key]: value })}
+        onChange={(value) => save.mutate({ handoverEnabled: value, expiryEnabled: value })}
       />
     );
   }
@@ -119,15 +119,9 @@ export default function MyPageScreen() {
           },
           {
             icon: '/icons/alarm.png',
-            title: '비상 인계 알림',
-            description: '업무 거절 및 문자 발송 실패',
-            right: settingSwitch('handoverEnabled', '비상 인계 알림'),
-          },
-          {
-            icon: '/icons/alarm.png',
-            title: '공유 기한 알림',
-            description: '공유 기한 만료 예정',
-            right: settingSwitch('expiryEnabled', '공유 기한 알림'),
+            title: '알림 설정',
+            description: '공유 기간 만료 및 인계 알림',
+            right: settingSwitch('알림 설정'),
           },
           {
             icon: '/icons/security.png',

@@ -11,7 +11,7 @@ export default function HandoverDoneScreen() {
   const navigate = useNavigate();
 
   return (
-    <Screen decor footer={<Button title="홈으로" onClick={() => navigate('/home', { replace: true })} />}>
+    <Screen footer={<Button title="홈으로" onClick={() => navigate('/home', { replace: true })} />}>
       <img src="/icons/check-lg.png" alt="" className="size-15 mt-[22px]" />
       <p className={cn(text.pageTitle, 'mt-[22px]')}>인계가 끝났어요</p>
       <p className={cn(text.pageSubtitle, 'mt-2')}>업무 처리 내역과 열람 기록을 보관했어요.</p>

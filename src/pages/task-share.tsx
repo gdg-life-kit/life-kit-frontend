@@ -52,7 +52,6 @@ export default function TaskShareScreen() {
 
   return (
     <Screen
-      decor
       footer={
         <Button
           title="공유 설정 저장"
@@ -95,17 +94,27 @@ export default function TaskShareScreen() {
 
       <div className="h-30 mt-9 pt-7 px-[18px] border border-sand rounded-xl bg-white">
         <p className="font-bold text-[16px] leading-[19px] text-deep-green">공유 종료일</p>
-        {/* ponytail: 날짜 피커 없이 직접 입력. 달력 선택이 필요해지면 <input type="date">로 교체 */}
+        {/* 직접 입력(2027.01.31)하거나 달력 아이콘으로 기기 기본 날짜 선택창을 엽니다. */}
         <div className="h-10 mt-1 flex-row items-center px-3 border border-sand rounded-xl">
           <input
             className="flex-1 min-w-0 h-full font-normal text-[14px] text-ink placeholder:text-mute-green"
-            placeholder="YYYY.MM.DD"
+            placeholder="날짜 선택"
             inputMode="numeric"
             aria-label="공유 종료일"
             value={endDateText}
             onChange={(e) => setEndDate(e.target.value)}
           />
-          <img src="/icons/calendar.png" alt="" className="size-6" />
+          <label className="relative size-6">
+            <img src="/icons/calendar.png" alt="" className="size-6" />
+            <input
+              type="date"
+              aria-label="달력에서 공유 종료일 선택"
+              className="absolute inset-0 opacity-0"
+              value={toApiDate(endDateText) ?? ''}
+              onClick={(e) => e.currentTarget.showPicker?.()}
+              onChange={(e) => setEndDate(toInputDate(e.target.value))}
+            />
+          </label>
         </div>
       </div>
       {!saved && connected && (

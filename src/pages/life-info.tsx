@@ -9,7 +9,7 @@ import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
-import { getPetTaskName, savePetTaskName } from '@/lib/pet-task-name';
+import { getPetTaskName, PET_SPECIES, savePetSpecies, savePetTaskName, SPECIES_LABEL } from '@/lib/pet-task-name';
 
 const CALENDAR = '/icons/calendar.png';
 const CAMERA = '/icons/camera.png';
@@ -65,9 +65,10 @@ function useLifeForm(category: Category) {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const saved = (label: string) => entries?.find((e) => e.category === category && e.label === label);
 
+  const set = (label: string, value: string) => setEdits((prev) => ({ ...prev, [label]: value }));
   const bind = (label: string) => ({
     value: edits[label] ?? saved(label)?.value ?? '',
-    onChange: (e: ChangeEvent<HTMLInputElement>) => setEdits((prev) => ({ ...prev, [label]: e.target.value })),
+    onChange: (e: ChangeEvent<HTMLInputElement>) => set(label, e.target.value),
   });
 
   const save = useMutation({
@@ -84,7 +85,7 @@ function useLifeForm(category: Category) {
     onSuccess: () => navigate(-1),
   });
 
-  return { bind, save, ready: !!entries };
+  return { bind, set, save, ready: !!entries };
 }
 
 export default function LifeInfoScreen() {
@@ -177,9 +178,11 @@ function IconInput({ icon, className, ...rest }: InputHTMLAttributes<HTMLInputEl
 
 // 피그마: 01-1 · 생활정보 등록 (반려동물 정보, 144:2402). 돌봄 및 관리 정보 카드는 피그마에서도 흰색입니다.
 function PetInfoScreen() {
-  const { bind, save, ready } = useLifeForm('PET');
-  // 카드 제목은 피그마대로 "반려동물 정보"로 고정하고, 연필로 반려동물 돌봄 업무 이름을 바꿉니다. 예) 고양이 돌봄
-  const [petTask, setPetTask] = useState(getPetTaskName);
+  const { bind, set, save, ready } = useLifeForm('PET');
+  // 고른 종류로 업무 이름이 정해지고(고양이 → 고양이 돌봄), 연필로 직접 바꿀 수도 있습니다.
+  const species = bind(SPECIES_LABEL).value;
+  const [renamed, setPetTask] = useState<string>();
+  const petTask = renamed ?? getPetTaskName(species);
   const [renaming, setRenaming] = useState(false);
 
   return (
@@ -218,6 +221,27 @@ function PetInfoScreen() {
         ) : (
           <p className="mt-1 font-medium text-[12px] leading-[14px] text-mute-green">업무 이름 · {petTask}</p>
         )}
+        {/* 나연님 피그마 댓글: 종류 버튼 */}
+        <div role="radiogroup" aria-label="반려동물 종류" className="mt-4 flex-row gap-2">
+          {PET_SPECIES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={species === s}
+              className={cn(
+                'h-8 px-4 justify-center rounded-full border font-medium text-[13px]',
+                species === s ? 'border-deep-green bg-deep-green text-white' : 'border-gray-200 bg-white text-ink',
+              )}
+              onClick={() => {
+                set(SPECIES_LABEL, s);
+                setPetTask(savePetSpecies(s));
+              }}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
         <PetField label="반려동물 이름" placeholder="예 ) 보리" {...bind('반려동물 이름')} />
         <PetField label="종 및 특이사항" placeholder="예 ) 말티즈 • 심장이 약해요" {...bind('종 및 특이사항')} />
       </div>

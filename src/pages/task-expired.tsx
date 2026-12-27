@@ -18,7 +18,7 @@ export default function TaskExpiredScreen() {
   }, [queryClient]);
 
   return (
-    <Screen decor contentClassName="items-center">
+    <Screen contentClassName="items-center">
       <img src="/images/lock-circle.png" alt="" className="size-35 mt-[169px]" />
       <p className={cn(text.pageTitle, 'mt-5 text-center')}>업무 정보를 볼 수 없어요</p>
       <p className={cn(text.pageSubtitle, 'mt-2 text-center')}>공유 기한이 지났거나 인계가 끝났어요.</p>

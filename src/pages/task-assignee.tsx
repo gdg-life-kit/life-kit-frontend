@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
-import { tasks, type Category } from '@/api/lifekit';
+import { lifeEntries, tasks, type Category } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { digits, formatPhone } from '@/components/PhoneVerify';
@@ -11,9 +11,9 @@ import { TaskSelector } from '@/components/TaskSelector';
 import { TextField } from '@/components/TextField';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
-import { getPetTaskName } from '@/lib/pet-task-name';
+import { getPetTaskName, SPECIES_LABEL } from '@/lib/pet-task-name';
 
-// 피그마 업무 목록 → 명세 category. 첫 번째 이름은 생활 정보에서 연필로 바꿀 수 있어요 (기본 '반려동물 돌봄').
+// 피그마 업무 목록 → 명세 category. 첫 번째 이름은 생활 정보의 반려동물 종류·연필로 정해져요 (기본 '반려동물 돌봄').
 const OTHER_TASKS: Record<string, Category> = { '집 관리': 'HOME', '납부 일정 확인': 'BILL', '기타 업무': 'OTHER' };
 
 // 피그마: 01-2 · 업무 및 담당자 등록
@@ -22,26 +22,33 @@ const OTHER_TASKS: Record<string, Category> = { '집 관리': 'HOME', '납부 �
 export default function TaskAssigneeScreen() {
   const navigate = useNavigate();
   const taskId = useSearchParams()[0].get('taskId');
-  const saved = useQuery({ queryKey: ['tasks'], queryFn: tasks.list, enabled: !!taskId }).data?.items.find(
-    (t) => t.taskId === taskId,
-  );
-  const [petTask] = useState(getPetTaskName);
-  // 이미 등록한 반려동물 업무를 고칠 때는 저장된 이름을 그대로 보여줍니다.
-  const TASK_CATEGORY: Record<string, Category> = {
-    [saved?.category === 'PET' ? saved.title : petTask]: 'PET',
-    ...OTHER_TASKS,
-  };
+  const registered = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items ?? [];
+  const saved = registered.find((t) => t.taskId === taskId);
+  // 생활 정보에서 고른 반려동물 종류로 이름이 바뀝니다 (고양이 → 고양이 돌봄)
+  const species = useQuery({ queryKey: ['life-entries'], queryFn: lifeEntries.list }).data?.items.find(
+    (e) => e.category === 'PET' && e.label === SPECIES_LABEL,
+  )?.value;
+  // 이미 등록한 반려동물 업무가 있으면 저장된 이름을 그대로 보여줍니다.
+  const petTask = registered.find((t) => t.category === 'PET')?.title ?? getPetTaskName(species);
+  const TASK_CATEGORY: Record<string, Category> = { [petTask]: 'PET', ...OTHER_TASKS };
   const [titleInput, setTitle] = useState<string | null>(null);
   const [nameInput, setAssigneeName] = useState<string | null>(null);
   const [phoneInput, setPhone] = useState<string | null>(null);
   const title = titleInput ?? saved?.title ?? petTask;
-  const assigneeName = nameInput ?? saved?.assigneeName ?? '';
-  const phone = phoneInput ?? formatPhone(saved?.assigneePhone ?? '');
+  // 고른 업무가 이미 등록돼 있으면 그 담당자를 보여주고 그 업무를 고칩니다. 없으면 빈칸에서 새로 등록합니다.
+  const current = registered.find((t) => t.title === title) ?? (titleInput === null ? saved : undefined);
+  const assigneeName = nameInput ?? current?.assigneeName ?? '';
+  const phone = phoneInput ?? formatPhone(current?.assigneePhone ?? '');
+  const selectTask = (next: string) => {
+    setTitle(next);
+    setAssigneeName(null);
+    setPhone(null);
+  };
 
   const next = () =>
-    navigate(taskId ? `/task-share?taskId=${taskId}` : '/task-share', {
+    navigate(current ? `/task-share?taskId=${current.taskId}` : '/task-share', {
       state: {
-        draft: { category: TASK_CATEGORY[title] ?? saved?.category, title, assigneeName, assigneePhone: digits(phone) },
+        draft: { category: TASK_CATEGORY[title] ?? current?.category, title, assigneeName, assigneePhone: digits(phone) },
       },
     });
 
@@ -61,7 +68,7 @@ export default function TaskAssigneeScreen() {
       <p className={text.pageSubtitle}>비상상황에서 대신 처리할 업무와 담당자를 지정해주세요</p>
 
       <div className="mt-[14px]">
-        <TaskSelector options={Object.keys(TASK_CATEGORY)} value={title} onChange={setTitle} />
+        <TaskSelector options={Object.keys(TASK_CATEGORY)} value={title} onChange={selectTask} />
       </div>
       <div className="h-px mx-[5px] mt-4 mb-[17px] bg-beige" />
 

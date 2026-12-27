@@ -9,7 +9,6 @@ import { CheckBox } from '@/components/CheckBox';
 import { BackButton } from '@/components/Header';
 import { PersonCard } from '@/components/PersonCard';
 import { Screen } from '@/components/Screen';
-import { smartAnimate } from '@/components/smartAnimate';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
 import { josa } from '@/lib/josa';
@@ -96,12 +95,8 @@ export default function TransferScreen() {
               role="checkbox"
               aria-checked={checked}
               onClick={() => toggle(task.taskId)}
-              className={cn(
-                'h-15 flex-row items-center gap-3 pl-[11px] pr-3 border border-gray-200 rounded-xl bg-white',
-                smartAnimate,
-                // 피그마 Component 선택 항목(로그인 ON)과 같은 선택 상태
-                checked && 'border-deep-green bg-sage',
-              )}
+              // 피그마 208:1013: 선택해도 카드는 흰색 그대로, 체크 표시만 바뀝니다.
+              className="h-15 flex-row items-center gap-3 pl-[11px] pr-3 border border-gray-200 rounded-xl bg-white"
             >
               <CheckBox checked={checked} size={24} />
               <span className="flex-1 font-bold text-[16px] text-deep-green">{task.title}</span>

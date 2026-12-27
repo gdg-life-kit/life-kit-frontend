@@ -10,7 +10,6 @@ export default function WelcomeScreen() {
 
   return (
     <Screen
-      decor="top"
       // 피그마 205:470: 로고가 화면 세로 가운데
       contentClassName="grow justify-center"
       footer={<Button title="시작하기" bold onClick={() => navigate('/start')} />}

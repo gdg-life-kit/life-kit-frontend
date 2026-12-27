@@ -72,7 +72,6 @@ export default function AccountScreen() {
 
   return (
     <Screen
-      decor
       footer={
         !delegateOnly && (
           <>

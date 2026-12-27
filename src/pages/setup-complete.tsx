@@ -20,7 +20,7 @@ export default function SetupCompleteScreen() {
   ];
 
   return (
-    <Screen decor footer={<Button title="홈으로 이동" onClick={() => navigate('/home', { replace: true })} />}>
+    <Screen footer={<Button title="홈으로 이동" onClick={() => navigate('/home', { replace: true })} />}>
       <img src="/icons/done-check.png" alt="" className="size-15 mt-[89px] self-center" />
       <p className={cn(text.pageTitle, 'mt-[15px] text-center')}>설정이 완료됐어요!</p>
       <p className="mt-[13px] font-normal text-[16px] leading-[19px] text-mute-green text-center">

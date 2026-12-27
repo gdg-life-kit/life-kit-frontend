@@ -22,7 +22,7 @@ export default function AccessLogsScreen() {
   const items = logs.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
-    <Screen decor>
+    <Screen>
       <BackButton />
       <p className={cn(text.pageTitle, 'mt-7')}>정보 열람 기록</p>
       <p className={cn(text.pageSubtitle, 'mt-2')}>담당자가 내 공유 정보를 본 기록이에요.</p>

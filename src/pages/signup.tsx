@@ -83,7 +83,7 @@ export default function SignupScreen() {
           <>
             <TextField
               label="비밀번호"
-              placeholder="10자 이상 입력해주세요."
+              placeholder="비밀번호를 입력해주세요."
               type="password"
               autoComplete="new-password"
               value={password}

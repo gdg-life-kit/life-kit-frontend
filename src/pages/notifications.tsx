@@ -42,7 +42,7 @@ export default function NotificationsScreen() {
   const others = items?.filter((n) => n.type !== 'DELEGATION_INVITED') ?? [];
 
   return (
-    <Screen decor>
+    <Screen>
       <BackButton />
       <p className={cn(text.pageTitle, 'mt-7')}>알림</p>
       <p className="mt-[5px] font-normal text-[16px] leading-[19px] text-gray-500">확인이 필요한 요청을 알려드릴게요</p>
@@ -56,7 +56,10 @@ export default function NotificationsScreen() {
             </div>
             <p className="font-semibold text-[16px] leading-[19px] tracking-[0.8px] text-ink">{n.title}</p>
           </div>
-          <p className="mt-2 font-semibold text-[12px] leading-[14px] tracking-[0.6px] text-ink">{n.message}</p>
+          {/* 피그마: 요청한 사람 이름만 굵게 (이환이님이 …) */}
+          <p className="mt-2 font-normal text-[12px] leading-[14px] tracking-[0.6px] text-ink">
+            {n.message.split(/(?=님)/).map((part, i) => (i === 0 && n.message.includes('님') ? <b key={i}>{part}</b> : part))}
+          </p>
           <Button
             title="요청 확인하기"
             size="md"

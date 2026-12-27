@@ -12,7 +12,6 @@ export default function AccountStartScreen() {
 
   return (
     <Screen
-      decor
       footer={
         <p className="font-medium text-[12px] text-slate text-center">
           이미 일반 회원이면 쓰던 계정으로 대리인을 맡을 수 있어요.

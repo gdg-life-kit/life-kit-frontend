@@ -16,7 +16,6 @@ export default function ProxyTargetsScreen() {
 
   return (
     <Screen
-      decor
       footer={me && <p className="mb-5 font-bold text-[16px] text-deep-green">{me.name} 계정으로 로그인 중</p>}
     >
       <BackButton />

@@ -26,7 +26,7 @@ export default function HomeScreen() {
     <Screen>
       <AppHeader />
 
-      <p className="mt-4 font-bold text-[32px] leading-[38px] text-deep-green">{me?.name ?? ''}, 안녕하세요!</p>
+      <p className="mt-4 font-bold text-[32px] leading-[38px] text-deep-green">{me ? `${me.name}님, 안녕하세요!` : ''}</p>
       <p className="mt-2 font-semibold text-[16px] text-gray-400">오늘도 일상을 안전하게 지켜드릴게요.</p>
 
       <div className="mt-18 pl-[17px] pr-4 py-[15px] rounded-xl bg-home-bg">

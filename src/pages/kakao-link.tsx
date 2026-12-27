@@ -56,7 +56,6 @@ export default function KakaoLinkScreen() {
 
   return (
     <Screen
-      decor
       footer={
         <>
           {missing && <p className="mb-2 font-medium text-[12px] text-slate text-center">{missing}</p>}

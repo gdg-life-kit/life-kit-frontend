@@ -11,7 +11,7 @@ export default function TaskRejectedScreen() {
   const task = request?.title ?? '';
 
   return (
-    <Screen decor>
+    <Screen>
       <div className="size-15 mt-[22px] items-center justify-center rounded-full bg-reject-deep">
         <img src="/icons/x-white.png" alt="" className="size-6" />
       </div>

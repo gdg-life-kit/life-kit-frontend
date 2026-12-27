@@ -29,7 +29,6 @@ export default function ProxyRequestScreen() {
 
   return (
     <Screen
-      decor="top"
       footer={
         // 응답 버튼은 받은 요청이 PENDING일 때만, 인증 대기면 인증을 이어서 합니다.
         request?.direction === 'RECEIVED' &&
