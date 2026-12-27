@@ -219,7 +219,7 @@ function PetInfoScreen() {
       <p className={cn(text.pageTitle, 'mt-[18px]')}>생활 정보 관리</p>
       <p className="mt-2 font-normal text-[16px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
 
-      {/* 피그마(나연님 수정안): 종류 태그 + "+ 추가". 태그를 누르면 지웁니다. */}
+      {/* 피그마(나연님 수정안): 종류 태그(하나만) + "+ 추가". 태그를 누르면 지웁니다. */}
       <div aria-label="반려동물 종류" className="mt-3 flex-row flex-wrap items-center gap-2">
         {species.map((s) => (
           <button
@@ -241,7 +241,8 @@ function PetInfoScreen() {
             className="h-8 w-24 px-3 rounded-full border border-dashed border-deep-green bg-white font-medium text-[14px] text-ink"
             onBlur={(e) => {
               const s = e.target.value.replace(/,/g, '').trim();
-              if (s && !species.includes(s)) setSpecies([...species, s]);
+              // 종류는 하나만: 새로 넣으면 기존 태그를 바꿉니다.
+              if (s) setSpecies([s]);
               setAdding(false);
             }}
             onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
