@@ -1,15 +1,16 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import { useState, type ChangeEvent, type InputHTMLAttributes } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
-import { lifeEntries, type Category } from '@/api/lifekit';
+import { lifeEntries, tasks, type Category } from '@/api/lifekit';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/Header';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { text } from '@/constants/text';
 import { cn } from '@/lib/cn';
-import { getPetTaskName, PET_SPECIES, savePetSpecies, savePetTaskName, SPECIES_LABEL } from '@/lib/pet-task-name';
+import { getPetTaskName, savePetSpecies, savePetTaskName, SPECIES_LABEL, splitSpecies } from '@/lib/pet-task-name';
 
 const CALENDAR = '/icons/calendar.png';
 const CAMERA = '/icons/camera.png';
@@ -59,7 +60,8 @@ const FORMS: Record<FormType, Form> = {
 const isFormType = (type: string | null): type is FormType => !!type && type in FORMS;
 
 // 입력칸 하나 = 생활 정보 한 항목(label). LIFE-01로 채우고, 바뀐 칸만 LIFE-02 등록 / LIFE-03 수정 / LIFE-04 삭제합니다.
-function useLifeForm(category: Category) {
+// after: 생활 정보를 다 저장한 뒤 할 일 (반려동물 업무 이름 바꾸기)
+function useLifeForm(category: Category, after?: () => Promise<unknown>) {
   const navigate = useNavigate();
   const entries = useQuery({ queryKey: ['life-entries'], queryFn: lifeEntries.list }).data?.items;
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -72,8 +74,8 @@ function useLifeForm(category: Category) {
   });
 
   const save = useMutation({
-    mutationFn: () =>
-      Promise.all(
+    mutationFn: async () => {
+      await Promise.all(
         Object.entries(edits).map(([label, raw]) => {
           const old = saved(label);
           const value = raw.trim();
@@ -81,7 +83,9 @@ function useLifeForm(category: Category) {
           if (old) return value ? lifeEntries.edit({ ...old, value }) : lifeEntries.remove(old.entryId);
           if (value) return lifeEntries.add({ category, label, value });
         }),
-      ),
+      );
+      await after?.();
+    },
     onSuccess: () => navigate(-1),
   });
 
@@ -178,12 +182,29 @@ function IconInput({ icon, className, ...rest }: InputHTMLAttributes<HTMLInputEl
 
 // 피그마: 01-1 · 생활정보 등록 (반려동물 정보, 144:2402). 돌봄 및 관리 정보 카드는 피그마에서도 흰색입니다.
 function PetInfoScreen() {
-  const { bind, set, save, ready } = useLifeForm('PET');
-  // 고른 종류로 업무 이름이 정해지고(고양이 → 고양이 돌봄), 연필로 직접 바꿀 수도 있습니다.
-  const species = bind(SPECIES_LABEL).value;
+  // 종류 태그로 업무 이름이 정해지고(강아지 → 강아지 돌봄), 연필로 직접 바꿀 수도 있습니다.
+  // 이미 등록한 반려동물 업무가 있으면 저장할 때 그 업무 이름도 같이 바꿔서, 업무 등록·비상 인계 설정 화면에도 반영됩니다.
+  const petTaskSaved = useQuery({ queryKey: ['tasks'], queryFn: tasks.list }).data?.items.find((t) => t.category === 'PET');
   const [renamed, setPetTask] = useState<string>();
-  const petTask = renamed ?? getPetTaskName(species);
+  const renameTask = async () => {
+    if (!petTaskSaved || renamed === undefined || renamed === petTaskSaved.title) return;
+    try {
+      await tasks.update({ ...petTaskSaved, title: renamed });
+    } catch (e) {
+      // TASK-03: 진행 중인 인계에 들어 있는 업무는 409로 못 바꿉니다. 생활 정보는 이미 저장됐습니다.
+      if (!axios.isAxiosError(e) || e.response?.status !== 409) throw e;
+      alert('진행 중인 인계가 있어서 업무 이름은 바꾸지 못했어요. 인계를 종료한 뒤 다시 저장해 주세요.');
+    }
+  };
+  const { bind, set, save, ready } = useLifeForm('PET', renameTask);
+  const species = splitSpecies(bind(SPECIES_LABEL).value);
+  const petTask = renamed ?? petTaskSaved?.title ?? getPetTaskName(species.join(', '));
   const [renaming, setRenaming] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const setSpecies = (list: string[]) => {
+    set(SPECIES_LABEL, list.join(', '));
+    setPetTask(savePetSpecies(list.join(', ')));
+  };
 
   return (
     <Screen
@@ -197,6 +218,44 @@ function PetInfoScreen() {
       <BackButton />
       <p className={cn(text.pageTitle, 'mt-[18px]')}>생활 정보 관리</p>
       <p className="mt-2 font-normal text-[16px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
+
+      {/* 피그마(나연님 수정안): 종류 태그 + "+ 추가". 태그를 누르면 지웁니다. */}
+      <div aria-label="반려동물 종류" className="mt-3 flex-row flex-wrap items-center gap-2">
+        {species.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-label={`${s} 태그 지우기`}
+            className="h-8 px-[14px] justify-center rounded-full bg-deep-green font-semibold text-[14px] text-white"
+            onClick={() => confirm(`${s} 태그를 지울까요?`) && setSpecies(species.filter((x) => x !== s))}
+          >
+            {s}
+          </button>
+        ))}
+        {adding ? (
+          <input
+            autoFocus
+            aria-label="추가할 반려동물 종류"
+            placeholder="예) 고양이"
+            maxLength={10}
+            className="h-8 w-24 px-3 rounded-full border border-dashed border-deep-green bg-white font-medium text-[14px] text-ink"
+            onBlur={(e) => {
+              const s = e.target.value.replace(/,/g, '').trim();
+              if (s && !species.includes(s)) setSpecies([...species, s]);
+              setAdding(false);
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          />
+        ) : (
+          <button
+            type="button"
+            className="h-8 px-[14px] justify-center rounded-full border border-dashed border-deep-green font-medium text-[14px] text-deep-green"
+            onClick={() => setAdding(true)}
+          >
+            + 추가
+          </button>
+        )}
+      </div>
 
       <div className="mt-3 px-[18px] pt-3 pb-[23px] border border-deep-green rounded-[18px] bg-mint">
         <div className="flex-row items-center gap-[5px]">
@@ -221,27 +280,6 @@ function PetInfoScreen() {
         ) : (
           <p className="mt-1 font-medium text-[12px] leading-[14px] text-mute-green">업무 이름 · {petTask}</p>
         )}
-        {/* 나연님 피그마 댓글: 종류 버튼 */}
-        <div role="radiogroup" aria-label="반려동물 종류" className="mt-4 flex-row gap-2">
-          {PET_SPECIES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={species === s}
-              className={cn(
-                'h-8 px-4 justify-center rounded-full border font-medium text-[13px]',
-                species === s ? 'border-deep-green bg-deep-green text-white' : 'border-gray-200 bg-white text-ink',
-              )}
-              onClick={() => {
-                set(SPECIES_LABEL, s);
-                setPetTask(savePetSpecies(s));
-              }}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
         <PetField label="반려동물 이름" placeholder="예 ) 보리" {...bind('반려동물 이름')} />
         <PetField label="종 및 특이사항" placeholder="예 ) 말티즈 • 심장이 약해요" {...bind('종 및 특이사항')} />
       </div>
