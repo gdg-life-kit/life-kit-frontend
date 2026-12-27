@@ -180,7 +180,7 @@ function IconInput({ icon, className, ...rest }: InputHTMLAttributes<HTMLInputEl
   );
 }
 
-// 피그마: 01-1 · 생활정보 등록 (반려동물 정보, 144:2402). 돌봄 및 관리 정보 카드는 피그마에서도 흰색입니다.
+// 피그마: 01-1 · 생활정보 등록 (반려동물 정보, 144:2402)
 function PetInfoScreen() {
   // 종류 태그로 업무 이름이 정해지고(강아지 → 강아지 돌봄), 연필로 직접 바꿀 수도 있습니다.
   // 이미 등록한 반려동물 업무가 있으면 저장할 때 그 업무 이름도 같이 바꿔서, 업무 등록·비상 인계 설정 화면에도 반영됩니다.
@@ -216,17 +216,17 @@ function PetInfoScreen() {
       }
     >
       <BackButton />
-      <p className={cn(text.pageTitle, 'mt-[18px]')}>생활 정보 관리</p>
-      <p className="mt-2 font-normal text-[16px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
+      <p className={text.pageTitle}>생활 정보 관리</p>
+      <p className="mt-1 font-normal text-[16px] leading-[19px] text-slate">비상상황에 필요한 생활 정보를 미리 등록해주세요</p>
 
       {/* 피그마(나연님 수정안): 종류 태그(하나만) + "+ 추가". 태그를 누르면 지웁니다. */}
-      <div aria-label="반려동물 종류" className="mt-3 flex-row flex-wrap items-center gap-2">
+      <div aria-label="반려동물 종류" className="mt-2 flex-row flex-wrap items-center gap-2">
         {species.map((s) => (
           <button
             key={s}
             type="button"
             aria-label={`${s} 태그 지우기`}
-            className="h-8 px-[14px] justify-center rounded-full bg-deep-green font-semibold text-[14px] text-white"
+            className="h-6 min-w-[62px] px-3 items-center justify-center rounded-full bg-deep-green font-semibold text-[12px] text-white"
             onClick={() => confirm(`${s} 태그를 지울까요?`) && setSpecies(species.filter((x) => x !== s))}
           >
             {s}
@@ -238,7 +238,7 @@ function PetInfoScreen() {
             aria-label="추가할 반려동물 종류"
             placeholder="예) 고양이"
             maxLength={10}
-            className="h-8 w-24 px-3 rounded-full border border-dashed border-deep-green bg-white font-medium text-[14px] text-ink"
+            className="h-6 w-24 px-3 rounded-full border border-dashed border-deep-green bg-white font-medium text-[12px] text-ink"
             onBlur={(e) => {
               const s = e.target.value.replace(/,/g, '').trim();
               // 종류는 하나만: 새로 넣으면 기존 태그를 바꿉니다.
@@ -250,15 +250,15 @@ function PetInfoScreen() {
         ) : (
           <button
             type="button"
-            className="h-8 px-[14px] justify-center rounded-full border border-dashed border-deep-green font-medium text-[14px] text-deep-green"
+            className="h-6 min-w-[62px] px-3 items-center justify-center rounded-full border border-dashed border-deep-green font-semibold text-[12px] text-deep-green"
             onClick={() => setAdding(true)}
           >
-            + 추가
+            +추가
           </button>
         )}
       </div>
 
-      <div className="mt-3 px-[18px] pt-3 pb-[23px] border border-deep-green rounded-[18px] bg-mint">
+      <div className="mt-2 px-[18px] pt-3 pb-[23px] border border-deep-green rounded-[18px] bg-mint">
         <div className="flex-row items-center gap-[5px]">
           <p className={text.sectionTitle}>반려동물 정보</p>
           <button type="button" aria-label="업무 이름 바꾸기" onClick={() => setRenaming(true)}>
@@ -285,9 +285,9 @@ function PetInfoScreen() {
         <PetField label="종 및 특이사항" placeholder="예 ) 말티즈 • 심장이 약해요" {...bind('종 및 특이사항')} />
       </div>
 
-      <div className="mt-2 mr-1 px-[10px] pt-[13px] pb-[22px] rounded-[18px] bg-white">
+      <div className="mt-2 px-3 pt-[22px] pb-[22px] border border-deep-green rounded-[18px] bg-mint">
         <p className={text.sectionTitle}>돌봄 및 관리 정보</p>
-        <div className="mt-[14px] gap-3">
+        <div className="mt-[13px] gap-2">
           <TextField
             label="사료 위치 및 사료 정보"
             placeholder="보관 장소, 급여량과 횟수"
